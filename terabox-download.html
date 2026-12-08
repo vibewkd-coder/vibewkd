@@ -34,6 +34,14 @@
     .small-print { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 12px; line-height: 1.8; }
     .small-print code { font-family: var(--mono); color: var(--text); }
     @media (max-width: 860px) { .download-hero { grid-template-columns: 1fr; } .download-page { padding: 24px 16px 40px; } }
+    .setup { margin-top: 34px; padding: 26px 28px; border: 1px solid var(--line-soft); border-radius: 22px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+    .setup h2 { margin: 4px 0 18px; font-size: 24px; letter-spacing: -0.4px; }
+    .setup-steps { margin: 0; padding-left: 22px; display: grid; gap: 12px; color: var(--muted); line-height: 1.7; font-size: 14px; }
+    .setup-steps li::marker { color: var(--accent); font-weight: 700; }
+    .setup-steps strong { color: var(--text); }
+    .setup-steps a { color: var(--accent); }
+    .setup-steps code { font-family: var(--mono); color: var(--text); }
+    .setup-note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
@@ -53,20 +61,20 @@
 
         <div class="meta-row">
           <span class="meta-pill"><strong>Platform</strong>Windows</span>
-          <span class="meta-pill"><strong>File</strong>TeraboxDriveManager.exe</span>
-          <span class="meta-pill"><strong>Size</strong>~17.7 MB</span>
-          <span class="meta-pill"><strong>Type</strong>Desktop app</span>
+          <span class="meta-pill"><strong>File</strong>TeraboxDriveManager-Windows.zip</span>
+          <span class="meta-pill"><strong>Size</strong>~54 MB (ZIP)</span>
+          <span class="meta-pill"><strong>Type</strong>Desktop app bundle</span>
         </div>
 
         <div class="download-actions">
-          <a class="download-btn" href="https://github.com/vibewkd-coder/vibewkd/releases/download/v1.0.0/TeraboxDriveManager.exe" download="TeraboxDriveManager.exe">
+          <a class="download-btn" href="https://github.com/vibewkd-coder/vibewkd/releases/download/v1.0.0/TeraboxDriveManager-Windows.zip" download="TeraboxDriveManager-Windows.zip">
             <span aria-hidden="true">↓</span>
-            <span>Download for Windows</span>
+            <span>Download ZIP for Windows</span>
           </a>
-          <span class="download-note">Free • local desktop app</span>
+          <span class="download-note">Free • app + engine + setup guide</span>
         </div>
 
-        <p class="small-print">By downloading, you get the Windows executable. If Windows SmartScreen warns you, choose <code>More info</code> → <code>Run anyway</code> only if you trust this source.</p>
+        <p class="small-print">The ZIP contains the app, the bclone engine, and a setup guide (<code>START-HERE.txt</code>). If Windows SmartScreen warns you, choose <code>More info</code> → <code>Run anyway</code> only if you trust this source.</p>
       </article>
 
       <aside class="download-side">
@@ -79,6 +87,18 @@
         </ul>
         <p class="small-print">Need help or want the source? Contact <strong>vibewkd</strong>.</p>
       </aside>
+    </section>
+
+    <section class="setup">
+      <p class="eyebrow">Setup</p>
+      <h2>Get running in about 3 minutes</h2>
+      <ol class="setup-steps">
+        <li><strong>Extract the ZIP</strong> to a folder (don't run the app from inside the ZIP).</li>
+        <li><strong>Install WinFsp</strong> — a one-time driver needed for drive letters. Download it from <a href="https://winfsp.dev/rel/" target="_blank" rel="noopener">winfsp.dev/rel</a> and run the installer (accept the admin prompt).</li>
+        <li><strong>Run TeraboxDriveManager.exe.</strong> If SmartScreen warns, click <code>More info</code> → <code>Run anyway</code>.</li>
+        <li><strong>Add your own TeraBox account.</strong> Copy your <code>ndus</code> cookie (steps are in <code>START-HERE.txt</code>), then in the app: Cloud Drives → Add Account → paste → Save → Mount.</li>
+      </ol>
+      <p class="setup-note">🔒 No accounts or cookies are included — you sign in with your own TeraBox account, and your data stays on your PC.</p>
     </section>
   </main>
 </body>
