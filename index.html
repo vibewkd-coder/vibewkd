@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibewkd Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237EF0BE'/%3E%3Cstop offset='55%25' stop-color='%238BC7FF'/%3E%3Cstop offset='100%25' stop-color='%23C7A6FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect rx='16' width='64' height='64' fill='%231E2024'/%3E%3Ccircle cx='32' cy='32' r='22.5' stroke='url(%23g)' stroke-opacity='.38' stroke-width='1.6' fill='none'/%3E%3Cpath d='M16.5 28 L11.5 32 L16.5 36' stroke='%238BE7BC' stroke-opacity='.75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M47.5 28 L52.5 32 L47.5 36' stroke='%23A7C8FF' stroke-opacity='.8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M20 20 L32 45 L44 20' stroke='url(%23g)' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='32' cy='45' r='2.8' fill='%238BE7BC'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-label="Vibewkd vibecoder logo" title="vibewkd">
+          <svg class="logo-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="vibeGrad" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7EF0BE"/>
+                <stop offset="0.55" stop-color="#8BC7FF"/>
+                <stop offset="1" stop-color="#C7A6FF"/>
+              </linearGradient>
+              <linearGradient id="vibeGrad2" x1="18" y1="40" x2="46" y2="18" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8BE7BC" stop-opacity="0.95"/>
+                <stop offset="1" stop-color="#95BFFF" stop-opacity="0.95"/>
+              </linearGradient>
+              <filter id="glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+                <feGaussianBlur stdDeviation="1.8" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+                <feGaussianBlur stdDeviation="3.2" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- outer aura -->
+            <circle cx="32" cy="32" r="24" fill="url(#vibeGrad)" fill-opacity="0.05"/>
+            <circle cx="32" cy="32" r="22.5" stroke="url(#vibeGrad)" stroke-opacity="0.35" stroke-width="1.4"/>
+            <path d="M43 13.5 A22.5 22.5 0 0 1 54 28" stroke="url(#vibeGrad)" stroke-width="1.8" stroke-linecap="round"/>
+
+            <!-- code brackets -->
+            <path d="M16.5 28 L11.5 32 L16.5 36" stroke="#8BE7BC" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M47.5 28 L52.5 32 L47.5 36" stroke="#A7C8FF" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M34.5 25.5 L29.5 38.5" stroke="#C7A6FF" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/>
+
+            <!-- V mark -->
+            <path d="M20 20 L32 45 L44 20" stroke="url(#vibeGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+            <path d="M25.5 22.5 L32 35.5 L38.5 22.5" stroke="url(#vibeGrad2)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>
+
+            <!-- nodes -->
+            <circle cx="20" cy="20" r="2" fill="#7EF0BE" filter="url(#glow)"/>
+            <circle cx="44" cy="20" r="2" fill="#A7C8FF" filter="url(#glow)"/>
+            <circle cx="32" cy="45" r="2.8" fill="#8BE7BC" filter="url(#softGlow)"/>
+            <circle cx="32" cy="45" r="1.8" fill="#DFFFEF"/>
+
+            <!-- subtle circuit accents -->
+            <path d="M44 20 H49 M20 20 H15" stroke="url(#vibeGrad)" stroke-opacity="0.35" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="49.5" cy="20" r="1" fill="#95BFFF" opacity="0.8"/>
+            <circle cx="14.5" cy="20" r="1" fill="#7EF0BE" opacity="0.8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">vibewkd</div>
+          <div class="brand-sub">Personal Dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="home">
+          <span class="nav-icon">⌂</span><span>Home</span>
+        </button>
+        <button class="nav-item" data-view="study">
+          <span class="nav-icon">◷</span><span>Study</span>
+        </button>
+        <button class="nav-item" data-view="notes">
+          <span class="nav-icon">✎</span><span>Notes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-card">
+        <div class="sidebar-label">Student</div>
+        <div class="sidebar-value">BSc CS &amp; IT</div>
+        <div class="sidebar-muted">Build. Learn. Ship.</div>
+        <div class="vibe-tag"><span class="vibe-dot"></span><span>&lt;/&gt; vibecoder</span></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="themeBtn" class="ghost-btn" type="button" title="Toggle theme">◐ Theme</button>
+        <div class="tiny">Local & private</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="greeting">Hlo, vibewkd</p>
+          <h1>Welcome back, <span class="hero-accent">vibecoder</span>.</h1>
+          <p class="subhead">Your space for study, projects, and focus.</p>
+          <div class="hero-code" aria-hidden="true">
+            <span class="code-dim">const</span> vibe <span class="code-dim">=</span> <span class="code-str">"build cool things"</span><span class="code-dim">;</span>
+          </div>
+        </div>
+        <div class="clock-card">
+          <div id="clock" class="clock">00:00</div>
+          <div id="date" class="date">---</div>
+        </div>
+      </header>
+
+      <section class="stats view-section" data-view-section="home study">
+        <div class="stat-card">
+          <div class="stat-label">Tasks done</div>
+          <div class="stat-value"><span id="doneCount">0</span><span class="stat-total"> / <span id="totalCount">0</span></span></div>
+          <div class="stat-bar"><div id="doneBar" class="stat-fill"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Focus today</div>
+          <div class="stat-value"><span id="focusCount">0</span><span class="stat-total"> sessions</span></div>
+          <div class="stat-muted">25-min Pomodoro</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Quick note</div>
+          <div class="stat-value small" id="notePreview">No notes yet</div>
+          <div class="stat-muted">Saved locally</div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <article class="panel panel-wide view-section" data-view-section="home">
+          <div class="panel-head">
+            <div>
+              <h2>Quick launch</h2>
+              <p>Your projects and tools</p>
+            </div>
+          </div>
+          <div class="links">
+            <a class="link-card" href="https://github.com/vibewkd-10/rag-ai-hub" target="_blank" rel="noopener">
+              <div class="link-icon purple">◈</div>
+              <div class="link-body">
+                <div class="link-title">RAG AI Hub</div>
+                <div class="link-desc">Ask your documents with Jarvis</div>
+              </div>
+              <div class="link-arrow">↗</div>
+            </a>
+            <a class="link-card" href="terabox-download.html">
+              <div class="link-icon amber">⬡</div>
+              <div class="link-body">
+                <div class="link-title">Terabox Drive Manager</div>
+                <div class="link-desc">Download the Windows app</div>
+              </div>
+              <div class="link-arrow">↓</div>
+            </a>
+            <a class="link-card" href="https://github.com" target="_blank" rel="noopener">
+              <div class="link-icon green">⌥</div>
+              <div class="link-body">
+                <div class="link-title">GitHub</div>
+                <div class="link-desc">Code, repos, and projects</div>
+              </div>
+              <div class="link-arrow">↗</div>
+            </a>
+            <a class="link-card" href="https://chatgpt.com" target="_blank" rel="noopener">
+              <div class="link-icon blue">✦</div>
+              <div class="link-body">
+                <div class="link-title">ChatGPT</div>
+                <div class="link-desc">Quick AI help</div>
+              </div>
+              <div class="link-arrow">↗</div>
+            </a>
+          </div>
+          <p class="hint">Terabox Drive Manager opens a download page for visitors.</p>
+        </article>
+
+        <article class="panel view-section" data-view-section="home study">
+          <div class="panel-head">
+            <div>
+              <h2>Focus timer</h2>
+              <p>One session at a time</p>
+            </div>
+            <span id="timerMode" class="pill">Focus</span>
+          </div>
+          <div class="timer">
+            <div id="timerDisplay" class="timer-display">25:00</div>
+            <div class="timer-controls">
+              <button id="timerStart" class="primary-btn" type="button">Start</button>
+              <button id="timerReset" class="ghost-btn" type="button">Reset</button>
+            </div>
+            <div class="timer-presets">
+              <button class="chip active" data-minutes="25" type="button">25 min</button>
+              <button class="chip" data-minutes="5" type="button">5 min break</button>
+              <button class="chip" data-minutes="15" type="button">15 min</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel panel-wide view-section" data-view-section="home study">
+          <div class="panel-head">
+            <div>
+              <h2>Tasks</h2>
+              <p>Small steps, real progress</p>
+            </div>
+          </div>
+          <div class="task-input">
+            <input id="taskInput" type="text" placeholder="Add a task... (press Enter)" maxlength="120">
+            <button id="addTaskBtn" class="primary-btn" type="button">Add</button>
+          </div>
+          <ul id="taskList" class="task-list"></ul>
+        </article>
+
+        <article class="panel panel-wide view-section" data-view-section="home notes">
+          <div class="panel-head">
+            <div>
+              <h2>Notes</h2>
+              <p>Quick thoughts</p>
+            </div>
+            <span id="saveState" class="pill muted">Saved</span>
+          </div>
+          <textarea id="notes" class="notes" placeholder="Write anything...&#10;- assignment idea&#10;- bug to fix&#10;- thing to learn"></textarea>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span>Made for <strong>vibewkd</strong> · BSc CS &amp; IT</span>
+        <span id="footerQuote" class="footer-quote">Keep it simple. Make it work.</span>
+      </footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

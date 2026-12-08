@@ -1,0 +1,313 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  const greetingEl = $('greeting');
+  const clockEl = $('clock');
+  const dateEl = $('date');
+  const themeBtn = $('themeBtn');
+  const taskInput = $('taskInput');
+  const addTaskBtn = $('addTaskBtn');
+  const taskList = $('taskList');
+  const doneCountEl = $('doneCount');
+  const totalCountEl = $('totalCount');
+  const doneBar = $('doneBar');
+  const notesEl = $('notes');
+  const saveState = $('saveState');
+  const notePreview = $('notePreview');
+  const timerDisplay = $('timerDisplay');
+  const timerStart = $('timerStart');
+  const timerReset = $('timerReset');
+  const timerMode = $('timerMode');
+  const focusCountEl = $('focusCount');
+  const footerQuote = $('footerQuote');
+
+  const STORAGE = {
+    tasks: 'vibewkd_tasks',
+    notes: 'vibewkd_notes',
+    theme: 'vibewkd_theme',
+    focus: 'vibewkd_focus',
+    focusDate: 'vibewkd_focus_date'
+  };
+
+  const quotes = [
+    'Keep it simple. Make it work.',
+    'Small progress is still progress.',
+    'Build. Learn. Ship.',
+    'One bug at a time.',
+    'Focus beats luck.',
+    'Code. Vibe. Repeat.',
+    'Make it clean. Make it yours.'
+  ];
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+
+  // Theme
+  function applyTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.body.dataset.theme = next;
+    try { localStorage.setItem(STORAGE.theme, next); } catch (_) {}
+    themeBtn.textContent = next === 'light' ? '◑ Theme' : '◐ Theme';
+  }
+  applyTheme((() => { try { return localStorage.getItem(STORAGE.theme); } catch (_) { return 'dark'; } })() || 'dark');
+  themeBtn.addEventListener('click', () => {
+    applyTheme(document.body.dataset.theme === 'light' ? 'dark' : 'light');
+  });
+
+  // Clock / greeting
+  function updateClock() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const hh = String(((h + 11) % 12) + 1).padStart(2, '0');
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    clockEl.textContent = hh + ':' + m + ' ' + ampm;
+
+    dateEl.textContent = now.toLocaleDateString(undefined, {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    let greet = 'Hlo';
+    if (h < 12) greet = 'Good morning';
+    else if (h < 17) greet = 'Good afternoon';
+    else greet = 'Good evening';
+    greetingEl.textContent = greet + ', vibewkd';
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  // Quote
+  footerQuote.textContent = quotes[Math.floor(Math.random() * quotes.length)];
+
+  // Tasks
+  let tasks = loadJSON(STORAGE.tasks, []);
+  if (!Array.isArray(tasks)) tasks = [];
+
+  function saveTasks() { saveJSON(STORAGE.tasks, tasks); }
+
+  function renderTasks() {
+    taskList.innerHTML = '';
+    if (!tasks.length) {
+      const li = document.createElement('li');
+      li.className = 'empty-tasks';
+      li.textContent = 'No tasks yet. Add one small thing to start.';
+      taskList.appendChild(li);
+    } else {
+      tasks.forEach((task) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (task.done ? ' done' : '');
+
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.className = 'task-check';
+        check.checked = !!task.done;
+        check.addEventListener('change', () => {
+          task.done = check.checked;
+          saveTasks();
+          renderTasks();
+        });
+
+        const text = document.createElement('span');
+        text.className = 'task-text';
+        text.textContent = task.text;
+
+        const del = document.createElement('button');
+        del.className = 'task-del';
+        del.type = 'button';
+        del.title = 'Delete task';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          tasks = tasks.filter((t) => t.id !== task.id);
+          saveTasks();
+          renderTasks();
+        });
+
+        li.append(check, text, del);
+        taskList.appendChild(li);
+      });
+    }
+
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.done).length;
+    totalCountEl.textContent = String(total);
+    doneCountEl.textContent = String(done);
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    doneBar.style.width = pct + '%';
+  }
+
+  function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+    tasks.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      text,
+      done: false
+    });
+    taskInput.value = '';
+    saveTasks();
+    renderTasks();
+    taskInput.focus();
+  }
+
+  addTaskBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addTask();
+  });
+  renderTasks();
+
+  // Notes
+  let saveTimer = null;
+  const savedNotes = loadJSON(STORAGE.notes, '');
+  notesEl.value = typeof savedNotes === 'string' ? savedNotes : '';
+
+  function updateNotePreview() {
+    const t = notesEl.value.trim();
+    notePreview.textContent = t ? t.slice(0, 70) + (t.length > 70 ? '...' : '') : 'No notes yet';
+  }
+  updateNotePreview();
+
+  notesEl.addEventListener('input', () => {
+    saveState.textContent = 'Saving...';
+    saveState.classList.add('muted');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveJSON(STORAGE.notes, notesEl.value);
+      saveState.textContent = 'Saved';
+      saveState.classList.add('muted');
+      updateNotePreview();
+    }, 350);
+  });
+
+  // Focus / Pomodoro
+  let timerSeconds = 25 * 60;
+  let timerRemaining = timerSeconds;
+  let timerRunning = false;
+  let timerInterval = null;
+
+  function focusDate() {
+    try { return localStorage.getItem(STORAGE.focusDate) || ''; } catch (_) { return ''; }
+  }
+  function getFocusCount() {
+    const today = todayKey();
+    if (focusDate() !== today) {
+      try { localStorage.setItem(STORAGE.focusDate, today); localStorage.setItem(STORAGE.focus, '0'); } catch (_) {}
+      return 0;
+    }
+    try { return parseInt(localStorage.getItem(STORAGE.focus) || '0', 10) || 0; } catch (_) { return 0; }
+  }
+  function setFocusCount(n) {
+    try { localStorage.setItem(STORAGE.focusDate, todayKey()); localStorage.setItem(STORAGE.focus, String(n)); } catch (_) {}
+    focusCountEl.textContent = String(n);
+  }
+  focusCountEl.textContent = String(getFocusCount());
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+  function renderTimer() {
+    timerDisplay.textContent = formatTime(timerRemaining);
+    timerStart.textContent = timerRunning ? 'Pause' : 'Start';
+  }
+  function stopTimer() {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    renderTimer();
+  }
+  function completeTimer() {
+    stopTimer();
+    timerRemaining = 0;
+    renderTimer();
+    if (timerSeconds >= 15 * 60) {
+      setFocusCount(getFocusCount() + 1);
+      timerMode.textContent = 'Done!';
+    } else {
+      timerMode.textContent = 'Break done';
+    }
+    try { if (navigator.vibrate) navigator.vibrate(120); } catch (_) {}
+    setTimeout(() => { timerMode.textContent = timerSeconds >= 15 * 60 ? 'Focus' : 'Break'; }, 2000);
+  }
+  function tick() {
+    if (timerRemaining <= 0) { completeTimer(); return; }
+    timerRemaining -= 1;
+    renderTimer();
+    if (timerRemaining <= 0) completeTimer();
+  }
+  timerStart.addEventListener('click', () => {
+    if (timerRunning) { stopTimer(); return; }
+    if (timerRemaining <= 0) timerRemaining = timerSeconds;
+    timerRunning = true;
+    renderTimer();
+    timerInterval = setInterval(tick, 1000);
+  });
+  timerReset.addEventListener('click', () => {
+    stopTimer();
+    timerRemaining = timerSeconds;
+    renderTimer();
+  });
+  document.querySelectorAll('.chip[data-minutes]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip[data-minutes]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      const mins = parseInt(chip.dataset.minutes, 10) || 25;
+      timerSeconds = mins * 60;
+      timerRemaining = timerSeconds;
+      timerMode.textContent = mins <= 5 ? 'Break' : 'Focus';
+      stopTimer();
+    });
+  });
+  renderTimer();
+
+  // Terabox card now links to a download page (terabox-download.html).
+
+  // Nav / views
+  const navItems = Array.from(document.querySelectorAll('.nav-item[data-view]'));
+  const viewSections = Array.from(document.querySelectorAll('[data-view-section]'));
+  const viewMeta = {
+    home: { title: 'Welcome back, <span class="hero-accent">vibecoder</span>.', sub: 'Your space for study, projects, and focus.' },
+    study: { title: 'Study mode, <span class="hero-accent">focus</span>.', sub: 'Timer on, distractions off. One session at a time.' },
+    notes: { title: 'Your <span class="hero-accent">notes</span>.', sub: 'Capture ideas, assignments, bugs, and things to learn.' }
+  };
+  const heroTitle = document.querySelector('.topbar h1');
+  const heroSub = document.querySelector('.subhead');
+
+  function setView(view) {
+    const next = viewMeta[view] ? view : 'home';
+    document.body.dataset.view = next;
+    navItems.forEach((b) => b.classList.toggle('active', b.dataset.view === next));
+    viewSections.forEach((section) => {
+      const views = String(section.dataset.viewSection || '').split(/\s+/).filter(Boolean);
+      const show = views.includes(next);
+      section.classList.toggle('is-hidden', !show);
+    });
+    if (heroTitle && viewMeta[next]) heroTitle.innerHTML = viewMeta[next].title;
+    if (heroSub && viewMeta[next]) heroSub.textContent = viewMeta[next].sub;
+    try { localStorage.setItem('vibewkd_view', next); } catch (_) {}
+    if (next === 'notes') setTimeout(() => notesEl.focus(), 180);
+  }
+
+  navItems.forEach((btn) => {
+    btn.addEventListener('click', () => setView(btn.dataset.view));
+  });
+
+  let initialView = 'home';
+  try { initialView = localStorage.getItem('vibewkd_view') || 'home'; } catch (_) {}
+  setView(initialView);
+})();
