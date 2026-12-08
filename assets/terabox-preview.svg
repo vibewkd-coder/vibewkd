@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 660" width="1040" height="660" role="img" aria-label="Terabox Drive Manager interface preview" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="win" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#20242A"/>
+      <stop offset="1" stop-color="#191C20"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8BE7BC"/>
+      <stop offset="1" stop-color="#8BC7FF"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2C3A34"/>
+      <stop offset="1" stop-color="#28323C"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="26" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- window -->
+  <rect x="20" y="20" width="1000" height="620" rx="14" fill="url(#win)" stroke="#343A43" stroke-width="1" filter="url(#sh)"/>
+
+  <!-- title bar -->
+  <path d="M20 34a14 14 0 0 1 14-14h972a14 14 0 0 1 14 14v30H20z" fill="#262A31"/>
+  <circle cx="46" cy="42" r="6" fill="#F28B82"/>
+  <circle cx="66" cy="42" r="6" fill="#F4C87F"/>
+  <circle cx="86" cy="42" r="6" fill="#86D9AE"/>
+  <text x="520" y="47" text-anchor="middle" fill="#C9CED6" font-size="13" font-weight="600">Terabox Drive Manager</text>
+
+  <!-- sidebar -->
+  <rect x="20" y="64" width="216" height="576" fill="#1B1E23"/>
+  <rect x="20" y="64" width="1" height="576" fill="#2A2F37"/>
+
+  <!-- brand -->
+  <circle cx="56" cy="104" r="16" fill="url(#badge)" stroke="#3A4A44" stroke-width="1"/>
+  <path d="M48 106 L56 92 L64 106 M51 100 H61" stroke="url(#acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="82" y="102" fill="#E6EAF0" font-size="15" font-weight="700">Terabox</text>
+  <text x="82" y="118" fill="#7E858F" font-size="11" font-weight="500">Drive Manager</text>
+
+  <!-- nav -->
+  <g font-size="13" font-weight="600">
+    <rect x="32" y="150" width="192" height="44" rx="10" fill="#2A3430" stroke="#3A4A44" stroke-width="1"/>
+    <rect x="44" y="164" width="16" height="16" rx="4" fill="#8BE7BC" opacity="0.9"/>
+    <text x="72" y="178" fill="#EAF0EC">Cloud Drives</text>
+
+    <rect x="44" y="220" width="16" height="16" rx="4" fill="none" stroke="#5C6570" stroke-width="1.6"/>
+    <text x="72" y="233" fill="#9AA1AB">SSD Drives</text>
+
+    <rect x="44" y="272" width="16" height="16" rx="4" fill="none" stroke="#5C6570" stroke-width="1.6"/>
+    <text x="72" y="285" fill="#9AA1AB">Merged Drives</text>
+
+    <rect x="44" y="324" width="16" height="16" rx="4" fill="none" stroke="#5C6570" stroke-width="1.6"/>
+    <text x="72" y="337" fill="#9AA1AB">Settings</text>
+  </g>
+
+  <!-- main header -->
+  <text x="264" y="112" fill="#F0F3F7" font-size="22" font-weight="700">Cloud Drives</text>
+  <text x="264" y="134" fill="#7E858F" font-size="12.5">3 accounts connected · mounting through bclone</text>
+
+  <!-- add account button -->
+  <rect x="870" y="88" width="128" height="38" rx="10" fill="url(#badge)" stroke="#3A4A44" stroke-width="1"/>
+  <text x="934" y="112" text-anchor="middle" fill="#8BE7BC" font-size="12.5" font-weight="700">+ Add Account</text>
+
+  <!-- table header -->
+  <rect x="264" y="156" width="734" height="38" rx="9" fill="#22262C"/>
+  <g fill="#7E858F" font-size="11.5" font-weight="600">
+    <text x="284" y="180">ACCOUNT</text>
+    <text x="560" y="180">DRIVE</text>
+    <text x="690" y="180">STATUS</text>
+    <text x="900" y="180">ACTION</text>
+  </g>
+
+  <!-- row 1 -->
+  <g>
+    <rect x="264" y="202" width="734" height="52" rx="9" fill="#23272E" stroke="#2C323A" stroke-width="1"/>
+    <rect x="282" y="215" width="26" height="26" rx="7" fill="url(#badge)"/>
+    <text x="295" y="233" text-anchor="middle" fill="#8BE7BC" font-size="12" font-weight="700">T</text>
+    <text x="322" y="232" fill="#E6EAF0" font-size="13.5" font-weight="600">Personal Cloud</text>
+    <text x="560" y="232" fill="#B7BEC7" font-size="13" font-family="'JetBrains Mono', Consolas, monospace">T:</text>
+    <rect x="690" y="216" width="80" height="24" rx="12" fill="#233A2E" stroke="#2F5A42" stroke-width="1"/>
+    <circle cx="703" cy="228" r="4" fill="#86D9AE"/>
+    <text x="713" y="232" fill="#9FEBC6" font-size="11.5" font-weight="700">Mounted</text>
+    <rect x="900" y="216" width="80" height="24" rx="12" fill="#2A2E34" stroke="#3A4048" stroke-width="1"/>
+    <text x="940" y="232" text-anchor="middle" fill="#AEB6C0" font-size="11.5" font-weight="600">Unmount</text>
+  </g>
+
+  <!-- row 2 -->
+  <g>
+    <rect x="264" y="262" width="734" height="52" rx="9" fill="#23272E" stroke="#2C323A" stroke-width="1"/>
+    <rect x="282" y="275" width="26" height="26" rx="7" fill="url(#badge)"/>
+    <text x="295" y="293" text-anchor="middle" fill="#8BC7FF" font-size="12" font-weight="700">U</text>
+    <text x="322" y="292" fill="#E6EAF0" font-size="13.5" font-weight="600">Work Archive</text>
+    <text x="560" y="292" fill="#B7BEC7" font-size="13" font-family="'JetBrains Mono', Consolas, monospace">U:</text>
+    <rect x="690" y="276" width="80" height="24" rx="12" fill="#233A2E" stroke="#2F5A42" stroke-width="1"/>
+    <circle cx="703" cy="288" r="4" fill="#86D9AE"/>
+    <text x="713" y="292" fill="#9FEBC6" font-size="11.5" font-weight="700">Mounted</text>
+    <rect x="900" y="276" width="80" height="24" rx="12" fill="#2A2E34" stroke="#3A4048" stroke-width="1"/>
+    <text x="940" y="292" text-anchor="middle" fill="#AEB6C0" font-size="11.5" font-weight="600">Unmount</text>
+  </g>
+
+  <!-- row 3 -->
+  <g>
+    <rect x="264" y="322" width="734" height="52" rx="9" fill="#23272E" stroke="#2C323A" stroke-width="1"/>
+    <rect x="282" y="335" width="26" height="26" rx="7" fill="url(#badge)"/>
+    <text x="295" y="353" text-anchor="middle" fill="#C7A6FF" font-size="12" font-weight="700">V</text>
+    <text x="322" y="352" fill="#E6EAF0" font-size="13.5" font-weight="600">Media Library</text>
+    <text x="560" y="352" fill="#B7BEC7" font-size="13" font-family="'JetBrains Mono', Consolas, monospace">V:</text>
+    <rect x="690" y="336" width="66" height="24" rx="12" fill="#3A3320" stroke="#5A4C25" stroke-width="1"/>
+    <circle cx="703" cy="348" r="4" fill="#F4C87F"/>
+    <text x="713" y="352" fill="#F6D79A" font-size="11.5" font-weight="700">Idle</text>
+    <rect x="900" y="336" width="80" height="24" rx="12" fill="#2A2E34" stroke="#3A4048" stroke-width="1"/>
+    <text x="940" y="352" text-anchor="middle" fill="#AEB6C0" font-size="11.5" font-weight="600">Mount</text>
+  </g>
+
+  <!-- activity log -->
+  <rect x="264" y="398" width="734" height="212" rx="11" fill="#16181C" stroke="#2A2F37" stroke-width="1"/>
+  <text x="284" y="424" fill="#7E858F" font-size="11.5" font-weight="700">ACTIVITY LOG</text>
+  <g font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">
+    <text x="284" y="452" fill="#6F7783">[12:04:01]</text><text x="356" y="452" fill="#9FEBC6">Mounted Personal Cloud at T:</text>
+    <text x="284" y="474" fill="#6F7783">[12:04:03]</text><text x="356" y="474" fill="#9FEBC6">Mounted Work Archive at U:</text>
+    <text x="284" y="496" fill="#6F7783">[12:04:05]</text><text x="356" y="496" fill="#B7BEC7">Auto-reconnect watchdog started.</text>
+    <text x="284" y="518" fill="#6F7783">[12:07:40]</text><text x="356" y="518" fill="#F6D79A">Media Library idle; mount when needed.</text>
+    <text x="284" y="540" fill="#6F7783">[12:09:12]</text><text x="356" y="540" fill="#9FEBC6">SSD cache ready · 24.0 GB / 60 GB</text>
+    <rect x="284" y="558" width="10" height="14" fill="#8BE7BC"/>
+  </g>
+</svg>

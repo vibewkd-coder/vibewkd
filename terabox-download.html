@@ -42,6 +42,17 @@
     .setup-steps a { color: var(--accent); }
     .setup-steps code { font-family: var(--mono); color: var(--text); }
     .setup-note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+    .showcase { margin-top: 34px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 22px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+    .showcase img { display: block; width: 100%; height: auto; border-radius: 14px; }
+    .showcase-cap { margin: 12px 6px 4px; color: var(--muted); font-size: 12.5px; text-align: center; }
+    .troubleshoot { margin-top: 34px; }
+    .troubleshoot h2 { margin: 4px 0 18px; font-size: 24px; letter-spacing: -0.4px; }
+    .t-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .t-card { padding: 18px 20px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .t-card h3 { margin: 0 0 8px; font-size: 15px; }
+    .t-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+    .t-card code { font-family: var(--mono); color: var(--text); background: rgba(255,255,255,0.05); padding: 1px 5px; border-radius: 5px; }
+    .t-card a { color: var(--accent); }
   </style>
 </head>
 <body>
@@ -67,7 +78,7 @@
         </div>
 
         <div class="download-actions">
-          <a class="download-btn" href="https://github.com/vibewkd-coder/vibewkd/releases/download/v1.0.0/TeraboxDriveManager-Windows.zip" download="TeraboxDriveManager-Windows.zip">
+          <a class="download-btn" href="https://github.com/vibewkd-coder/vibewkd/releases/latest/download/TeraboxDriveManager-Windows.zip" download="TeraboxDriveManager-Windows.zip">
             <span aria-hidden="true">↓</span>
             <span>Download ZIP for Windows</span>
           </a>
@@ -89,6 +100,11 @@
       </aside>
     </section>
 
+    <section class="showcase">
+      <img src="assets/terabox-preview.svg" alt="Terabox Drive Manager interface preview" loading="lazy">
+      <p class="showcase-cap">UI preview — your own accounts, drive letters and storage will differ.</p>
+    </section>
+
     <section class="setup">
       <p class="eyebrow">Setup</p>
       <h2>Get running in about 3 minutes</h2>
@@ -99,6 +115,37 @@
         <li><strong>Add your own TeraBox account.</strong> Copy your <code>ndus</code> cookie (steps are in <code>START-HERE.txt</code>), then in the app: Cloud Drives → Add Account → paste → Save → Mount.</li>
       </ol>
       <p class="setup-note">🔒 No accounts or cookies are included — you sign in with your own TeraBox account, and your data stays on your PC.</p>
+    </section>
+
+    <section class="troubleshoot">
+      <p class="eyebrow">Help</p>
+      <h2>Troubleshooting</h2>
+      <div class="t-grid">
+        <article class="t-card">
+          <h3>❌ "NO STORAGE — refresh cookie"</h3>
+          <p>Your TeraBox login expired. In the app choose <strong>Edit</strong>, paste a fresh <code>ndus</code> cookie, save, then mount again.</p>
+        </article>
+        <article class="t-card">
+          <h3>📄 Where is the log?</h3>
+          <p>Open <strong>Settings → Open Config Folder</strong>, or browse to <code>%APPDATA%\TeraboxDriveManager\app.log</code>.</p>
+        </article>
+        <article class="t-card">
+          <h3>⏏ Unmount a drive</h3>
+          <p>Select the row and click <strong>Unmount</strong>, or right-click the tray icon and choose <strong>Unmount all</strong>.</p>
+        </article>
+        <article class="t-card">
+          <h3>🗑 Uninstall completely</h3>
+          <p>Unmount all → <strong>Quit</strong> from the tray → delete the app folder → delete <code>%APPDATA%\TeraboxDriveManager</code>.</p>
+        </article>
+        <article class="t-card">
+          <h3>⚠ Don't run as Administrator</h3>
+          <p>Elevated drives can be invisible to normal Explorer. Run the app as a normal user.</p>
+        </article>
+        <article class="t-card">
+          <h3>🐢 Slow speeds / 4&nbsp;GB limit</h3>
+          <p>TeraBox free accounts cap a single file at <strong>4&nbsp;GB</strong>; the unofficial API can be slow (roughly 1–2&nbsp;MB/s).</p>
+        </article>
+      </div>
     </section>
   </main>
 </body>
