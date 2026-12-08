@@ -53,6 +53,17 @@
     .t-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
     .t-card code { font-family: var(--mono); color: var(--text); background: rgba(255,255,255,0.05); padding: 1px 5px; border-radius: 5px; }
     .t-card a { color: var(--accent); }
+    .checksums { margin-top: 34px; padding: 22px 24px; border: 1px solid var(--line-soft); border-radius: 22px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .checksums h2 { margin: 4px 0 8px; font-size: 20px; letter-spacing: -0.3px; }
+    .checksums p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+    .hash-wrap { overflow-x: auto; }
+    .hash-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .hash-table th, .hash-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line-soft); }
+    .hash-table th { color: var(--muted); font-weight: 600; }
+    .hash-table td { font-family: var(--mono); color: var(--text); word-break: break-all; }
+    .hash-table td:first-child { color: #cfe8db; white-space: nowrap; }
+    .verify-cmd { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid var(--line-soft); font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-x: auto; white-space: pre; line-height: 1.9; }
+    .verify-cmd b { color: var(--text); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -103,6 +114,23 @@
     <section class="showcase">
       <img src="assets/terabox-preview.svg" alt="Terabox Drive Manager interface preview" loading="lazy">
       <p class="showcase-cap">UI preview — your own accounts, drive letters and storage will differ.</p>
+    </section>
+
+    <section class="checksums">
+      <p class="eyebrow">Security</p>
+      <h2>Verify your download</h2>
+      <p>These are the SHA-256 fingerprints of the current files. After downloading, compare the hash to confirm the file was not altered in transit — they should match exactly. (Windows SmartScreen may still warn because the app is unsigned; this lets you confirm the file itself is intact and unfaked.)</p>
+      <div class="hash-wrap">
+        <table class="hash-table">
+          <thead><tr><th>File</th><th>SHA-256</th></tr></thead>
+          <tbody>
+            <tr><td>TeraboxDriveManager-Windows.zip</td><td>EEA81247F42DD4FEC0D5312C10F84552B3A15FA606C08630809803A5ABCAA63D</td></tr>
+            <tr><td>TeraboxDriveManager.exe</td><td>DE7FF257FADCF28BDE5EAA834116D2688119D1030B5AE11B650352CCC6A891E5</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="verify-cmd">PowerShell       <b>Get-FileHash .\TeraboxDriveManager-Windows.zip -Algorithm SHA256</b>
+Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b></div>
     </section>
 
     <section class="setup">

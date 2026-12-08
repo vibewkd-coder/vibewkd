@@ -19,6 +19,13 @@ A Windows desktop tool that mounts TeraBox accounts as drive letters in **This P
 
 No accounts, cookies or personal data are included — each user connects their own TeraBox account, and data stays on their PC.
 
+### Verifying downloads
+SHA-256 fingerprints of the release files are listed on the [download page](https://vibewkd-coder.github.io/vibewkd/terabox-download.html) and in [`SHA256SUMS.txt`](SHA256SUMS.txt). Check with:
+
+```powershell
+Get-FileHash .\TeraboxDriveManager-Windows.zip -Algorithm SHA256
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
