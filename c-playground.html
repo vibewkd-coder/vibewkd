@@ -56,7 +56,18 @@
     .input-fields[hidden] { display: none; }
     #stdinTextWrap[hidden] { display: none; }
     .input-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+    .input-line[hidden] { display: none; }
+    .input-line::before { content: "›"; flex: 0 0 auto; font-family: var(--mono); font-size: 13px; color: var(--accent); opacity: 0.8; }
+    .input-line.done .input-line-label { color: var(--muted); }
+    .input-line.done .input-line-label::after { content: " ✓"; color: var(--accent); font-size: 11px; }
+    .input-line.done input { color: var(--muted); }
+    .line-note { margin-left: 6px; font-family: var(--mono); font-size: 10px; color: var(--muted); border: 1px dashed var(--line-soft); border-radius: 999px; padding: 1px 6px; }
+    .input-error { flex: 1 1 100%; font-family: var(--mono); font-size: 11px; color: var(--danger); }
+    .input-error[hidden] { display: none; }
+    @keyframes lineIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+    .input-line:not([hidden]) { animation: lineIn 0.16s ease both; }
     .input-line-label { font-family: var(--mono); font-size: 12.5px; color: var(--text); flex: 0 1 auto; min-width: 110px; overflow-wrap: anywhere; }
+    .input-line-label .var { color: var(--accent); }
     .input-line input { flex: 1 1 150px; }
     .input-group { border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px 10px; background: rgba(0, 0, 0, 0.14); }
     .input-group-head { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 6px; }
@@ -494,10 +505,13 @@
 
       let fieldInputs = [];
       let inputOrder = [];
+      let fieldBySlot = {};
       let fieldSignature = '';
+      let visibleThrough = 0;
       let textMode = false;
 
       const TYPE_LABEL = { int: 'number', float: 'decimal', char: 'char', string: 'text', value: 'value' };
+      const TYPE_ERROR = { int: 'whole number', float: 'decimal number', char: 'single character', string: 'word or text', value: 'value' };
       const TYPE_PLACEHOLDER = { int: 'e.g. 12', float: 'e.g. 3.14', char: 'one character', string: 'text', value: 'value' };
 
       function inputSignature(analysis) {
@@ -533,7 +547,11 @@
         else if (type === 'float') input.inputMode = 'decimal';
         input.setAttribute('aria-label', (field && field.name ? field.name : 'value ' + (slot + 1)) + ' (' + kind + ')');
 
-        input.addEventListener('input', composeFromFields);
+        input.addEventListener('input', () => {
+          clearFieldError(slot);
+          composeFromFields();
+          applyVisibility();
+        });
         input.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault();
@@ -541,10 +559,7 @@
             run();
             return;
           }
-          const idx = inputOrder.findIndex((x) => x.el === input);
-          const next = inputOrder[idx + 1];
-          if (next) next.el.focus();
-          else run();
+          advanceFrom(slot);
         });
 
         fieldInputs[slot] = input;
@@ -556,66 +571,132 @@
         inputFieldsEl.textContent = '';
         fieldInputs = [];
         inputOrder = [];
+        fieldBySlot = {};
+        visibleThrough = 0;
 
         const bySlot = {};
         analysis.fields.forEach((f) => { bySlot[f.slot] = f; });
         const tokens = inputTokens(stdinEl.value);
 
-        (analysis.callList || []).forEach((call, ci) => {
+        (analysis.callList || []).forEach((call) => {
           const start = call.startSlot || 0;
           const count = call.slotCount || call.fields.length;
           if (count <= 0) return;
-
-          const slots = [];
-          for (let s = start; s < start + count; s++) slots.push(s);
           const prompt = (call.anchor || '').trim();
 
-          // One prompt + one value reads naturally on a single line: "Name: [____] text"
-          if (slots.length === 1 && prompt) {
+          // One value per line, in prompt order. Each Enter reveals the next line.
+          for (let k = 0; k < count; k++) {
+            const slot = start + k;
+            const field = bySlot[slot];
+            fieldBySlot[slot] = field;
+
             const row = document.createElement('div');
             row.className = 'input-line';
+            row.dataset.slot = String(slot);
+
             const lab = document.createElement('label');
             lab.className = 'input-line-label';
-            lab.htmlFor = 'in-' + slots[0];
-            lab.textContent = prompt;
-            const input = makeInput(slots[0], bySlot[slots[0]]);
-            input.value = tokens[slots[0]] || '';
-            row.appendChild(lab);
-            row.appendChild(input);
-            row.appendChild(typeTag(bySlot[slots[0]]));
-            inputFieldsEl.appendChild(row);
-            return;
-          }
-
-          const group = document.createElement('div');
-          group.className = 'input-group';
-          const head = document.createElement('div');
-          head.className = 'input-group-head';
-          head.textContent = prompt || ('scanf #' + (ci + 1));
-          group.appendChild(head);
-
-          const row = document.createElement('div');
-          row.className = 'input-row';
-          slots.forEach((slot) => {
-            const field = bySlot[slot];
-            const wrap = document.createElement('div');
-            wrap.className = 'input-field';
-            const lab = document.createElement('label');
             lab.htmlFor = 'in-' + slot;
-            const name = document.createElement('span');
-            name.className = 'var';
-            name.textContent = field && field.name ? field.name : 'value ' + (slot + 1);
-            lab.appendChild(name);
-            lab.appendChild(typeTag(field));
+            if (k === 0 && prompt) {
+              lab.textContent = prompt;
+            } else {
+              const name = document.createElement('span');
+              name.className = 'var';
+              name.textContent = (field && field.name) ? field.name + ':' : 'value ' + (slot + 1) + ':';
+              lab.appendChild(name);
+              if (k > 0 && prompt) {
+                const note = document.createElement('span');
+                note.className = 'line-note';
+                note.textContent = 'value ' + (k + 1) + '/' + count;
+                lab.appendChild(note);
+              }
+            }
+
             const input = makeInput(slot, field);
             input.value = tokens[slot] || '';
-            wrap.appendChild(lab);
-            wrap.appendChild(input);
-            row.appendChild(wrap);
-          });
-          group.appendChild(row);
-          inputFieldsEl.appendChild(group);
+
+            const err = document.createElement('span');
+            err.className = 'input-error';
+            err.hidden = true;
+
+            row.appendChild(lab);
+            row.appendChild(input);
+            row.appendChild(typeTag(field));
+            row.appendChild(err);
+            inputFieldsEl.appendChild(row);
+          }
         });
+
+        const firstEmpty = inputOrder.find((x) => !x.el.value.trim());
+        visibleThrough = firstEmpty
+          ? firstEmpty.slot
+          : (inputOrder.length ? inputOrder[inputOrder.length - 1].slot : 0);
+        applyVisibility();
+      }
+
+      function fieldRow(slot) {
+        return inputFieldsEl.querySelector('[data-slot="' + slot + '"]');
+      }
+
+      function applyVisibility() {
+        inputOrder.forEach((x) => {
+          const row = fieldRow(x.slot);
+          if (!row) return;
+          const show = x.slot <= visibleThrough;
+          row.hidden = !show;
+          row.classList.toggle('done', show && !!x.el.value.trim() && x.slot < visibleThrough);
+        });
+      }
+
+      function revealThrough(slot) {
+        visibleThrough = Math.max(visibleThrough, slot);
+        applyVisibility();
+      }
+
+      function setFieldError(slot, message) {
+        const row = fieldRow(slot);
+        if (row) {
+          const err = row.querySelector('.input-error');
+          if (err) { err.textContent = message; err.hidden = false; }
+        }
+        if (fieldInputs[slot]) fieldInputs[slot].classList.add('bad');
+      }
+
+      function clearFieldError(slot) {
+        const row = fieldRow(slot);
+        if (row) {
+          const err = row.querySelector('.input-error');
+          if (err) { err.hidden = true; err.textContent = ''; }
+        }
+        if (fieldInputs[slot]) fieldInputs[slot].classList.remove('bad');
+      }
+
+      function advanceFrom(slot) {
+        const entry = inputOrder.find((x) => x.slot === slot);
+        if (!entry) return;
+        const value = entry.el.value.trim();
+        const field = fieldBySlot[slot];
+
+        if (!value) {
+          setFieldError(slot, 'Enter a value first');
+          entry.el.focus();
+          return;
+        }
+        if (field && !tokenFits(value, field.type)) {
+          setFieldError(slot, 'Must be a ' + (TYPE_ERROR[field.type] || field.type));
+          entry.el.focus();
+          return;
+        }
+
+        clearFieldError(slot);
+        const idx = inputOrder.findIndex((x) => x.slot === slot);
+        const next = inputOrder[idx + 1];
+        if (next) {
+          revealThrough(next.slot);
+          next.el.focus();
+          return;
+        }
+        run();
       }
 
       function composeFromFields() {
@@ -644,13 +725,15 @@
         inputFieldsEl.hidden = !hasForm || textMode;
         stdinTextWrap.hidden = hasForm && !textMode;
         stdinHint.textContent = (hasForm && !textMode)
-          ? 'Fill the values above — Enter moves to the next field, Ctrl+Enter runs.'
+          ? 'One line at a time — press Enter for the next value. Reading a list in a loop? Switch to Text mode.'
           : 'One value per line — extra values are allowed for loops.';
       }
 
       function focusInput() {
         if (!inputFieldsEl.hidden && inputOrder.length) {
           const empty = inputOrder.find((x) => !x.el.value.trim());
+          const target = empty || inputOrder[inputOrder.length - 1];
+          revealThrough(target.slot);
           (empty || inputOrder[0]).el.focus();
           return;
         }
@@ -668,11 +751,14 @@
         save(STDIN_KEY, '');
         inputOrder.forEach((x) => {
           x.el.value = '';
-          x.el.classList.remove('bad');
+          clearFieldError(x.slot);
         });
+        visibleThrough = 0;
+        applyVisibility();
         stdinRow.classList.remove('collapsed');
         inputPreview.hidden = true;
         inputPreview.textContent = '';
+        stdinSummaryText.textContent = '';
         updateInputInfo(true);
         hideInputErrors();
       }
@@ -705,18 +791,14 @@
             : (analysis.lineBased ? 'Text input expected' : 'No input expected'));
         if (analysis.calls > 1) label += ' (' + analysis.calls + ' scanf calls)';
         inputInfo.textContent = label;
-        inputInfo.classList.toggle('bad', !!analysis.count && !validation.ok);
+        inputInfo.classList.toggle('bad', validation.reason === 'type');
         inputInfo.classList.toggle('good', !!analysis.count && validation.ok && !!stdinEl.value.trim());
         renderInputPreview(analysis.fields, analysis.count ? validation : null);
         if (hasForm && !textMode) inputPreview.hidden = true;
 
         fieldInputs.forEach((el) => el && el.classList.remove('bad'));
-        if (!validation.ok && hasForm) {
-          let badSlot = validation.field ? validation.field.slot : -1;
-          if (badSlot < 0 && (validation.reason === 'few' || validation.reason === 'empty')) {
-            const empty = inputOrder.find((x) => !x.el.value.trim());
-            badSlot = empty ? empty.slot : -1;
-          }
+        if (!validation.ok && hasForm && validation.reason === 'type' && validation.field) {
+          const badSlot = validation.field.slot;
           if (badSlot >= 0 && fieldInputs[badSlot]) fieldInputs[badSlot].classList.add('bad');
         }
 
@@ -964,6 +1046,7 @@
         stdinEl.value = '';
         currentHint = ex.hint || '';
         textMode = false;
+        fieldSignature = '';
         save(CODE_KEY, ex.code);
         save(STDIN_KEY, '');
         updateGutter();
