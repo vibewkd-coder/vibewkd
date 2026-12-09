@@ -118,7 +118,41 @@
     .output { margin: 0; min-height: clamp(180px, 30vh, 300px); max-height: clamp(260px, 52vh, 620px); overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: #d9e3ee; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px; }
     .output .typed { color: var(--accent); background: rgba(134, 217, 174, 0.12); border-radius: 4px; padding: 0 4px; }
     .output .io-note { color: var(--muted); font-size: 11.5px; }
-    .output .diag { color: #ff9494; }
+    .output .diag { color: #ffb0b8; }
+    .output.good { border-color: rgba(134, 217, 174, 0.28); }
+    .out-banner { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line-soft); margin-bottom:10px; }
+    .out-banner.err { background: rgba(255,107,125,.10); border-color: rgba(255,107,125,.28); }
+    .out-banner.warn { background: rgba(255,200,120,.10); border-color: rgba(255,200,120,.28); }
+    .out-banner.ok { background: rgba(134,217,174,.10); border-color: rgba(134,217,174,.28); }
+    .out-badge { font-size:11px; font-weight:800; letter-spacing:.3px; padding:4px 9px; border-radius:999px; border:1px solid transparent; }
+    .out-badge.err { color:#ffb3bf; background: rgba(255,107,125,.16); border-color: rgba(255,107,125,.25); }
+    .out-badge.warn { color:#ffd28a; background: rgba(255,200,120,.14); border-color: rgba(255,200,120,.25); }
+    .out-badge.ok { color:#9ae7c2; background: rgba(134,217,174,.14); border-color: rgba(134,217,174,.25); }
+    .out-loc { font-size:12px; color:#ffd28a; font-family: var(--mono); }
+    .out-main { margin: 2px 0 10px; font-size: 14px; line-height: 1.6; color: #ffe1e5; }
+    .out-main strong { color:#ff9aaa; }
+    .out-tip { margin: 0 0 10px; padding: 9px 11px; border-radius: 10px; background: rgba(142,203,255,.08); border: 1px solid rgba(142,203,255,.2); color: #cfe7ff; font-size: 12.5px; line-height: 1.6; }
+    .out-tip b { color:#9fd3ff; }
+    .out-actions { display:flex; gap:8px; flex-wrap:wrap; margin: 0 0 10px; }
+    .jump-btn { background: rgba(255,107,125,.10); color:#ffb3bf; border:1px solid rgba(255,107,125,.28); border-radius:8px; padding:6px 10px; font:inherit; font-size:12px; cursor:pointer; }
+    .jump-btn:hover { background: rgba(255,107,125,.18); }
+    .diag-list { display:grid; gap:8px; margin: 10px 0; }
+    .diag-item { padding:9px 10px; border-radius:10px; border:1px solid var(--line-soft); background: rgba(0,0,0,.16); }
+    .diag-item.error { border-color: rgba(255,107,125,.24); }
+    .diag-item.warning { border-color: rgba(255,200,120,.24); }
+    .diag-item.note { border-color: rgba(142,203,255,.22); }
+    .diag-head { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin-bottom:4px; font-size:11px; font-family: var(--mono); }
+    .sev { padding:2px 7px; border-radius:999px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+    .sev.error { color:#ffb3bf; background: rgba(255,107,125,.14); }
+    .sev.warning { color:#ffd28a; background: rgba(255,200,120,.14); }
+    .sev.note { color:#9fd3ff; background: rgba(142,203,255,.12); }
+    .diag-loc { color: var(--muted); }
+    .diag-msg { color: #e8edf3; font-size:12.5px; line-height:1.6; white-space:pre-wrap; }
+    .raw-details { margin-top:10px; border:1px solid var(--line-soft); border-radius:10px; background: rgba(0,0,0,.14); }
+    .raw-details summary { cursor:pointer; padding:8px 10px; color: var(--muted); font-size:12px; user-select:none; }
+    .raw-details pre { margin:0; padding:10px; border-top:1px solid var(--line-soft); white-space:pre-wrap; word-break:break-word; color:#c8d2dc; font-size:12px; line-height:1.6; }
+    .out-okline { color:#9ae7c2; }
+    .out-dim { color: var(--muted); }
     .powered { margin: 10px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
 
     .play-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line-soft); }
@@ -879,6 +913,49 @@
         return { line: parseInt(m[1], 10) || 0, col: parseInt(m[2] || '1', 10) || 1 };
       }
 
+      function parseDiagnostics(text) {
+        const clean = stripAnsi(String(text || ''));
+        const out = [];
+        for (const line of clean.split(/\r?\n/)) {
+          const m = line.match(/^(?:<source>|example\.c|main\.c|\/app\/[^:\n]+):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.*)$/i);
+          if (m) out.push({ line: +m[1] || 0, col: +(m[2] || 1), sev: m[3].toLowerCase().replace('fatal error','error'), msg: (m[4] || '').trim() });
+        }
+        return out;
+      }
+
+      function friendlyHint(diags, raw) {
+        const first = (diags.find(d => d.sev === 'error') || diags[0] || {}).msg || '';
+        const primary = first.toLowerCase();
+        const all = (first + '\n' + stripAnsi(String(raw || ''))).toLowerCase();
+        // Prefer the primary (first) error for the hint.
+        if (/expected .*before|expected\s*';'|expected\s*;/.test(primary) || (primary.includes('expected') && primary.includes(';'))) {
+          return "Check the line just above the highlighted line ? it is often missing a semicolon <code>;</code> or has a small syntax typo.";
+        }
+        if (/undeclared|was not declared/.test(primary)) return "That name isn't declared yet. Check spelling, or declare the variable / add the right <code>#include</code>.";
+        if (/implicit declaration of function/.test(primary)) return "A function is used before C knows it. Add its header (e.g. <code>#include &lt;stdio.h&gt;</code>) or declare it above.";
+        if (/no such file or directory/.test(primary)) return "A header/file name is wrong or missing. Check the <code>#include</code> name.";
+        if (/expected declaration|expected identifier|expected '\}'|expected '\{'/.test(primary)) return "There's a syntax/brace issue nearby. Check missing <code>{ }</code>, parentheses, or commas.";
+        if (/format .* expects|format specifies|expects argument of type/.test(primary)) return "The printf/scanf format doesn't match the variable type. Check <code>%d</code>/<code>%f</code>/<code>%s</code> and the variable.";
+        if (/conflicting types|incompatible|conversion/.test(primary)) return "Types don't match. Check the variable type and the value/format you're using.";
+        // Fallbacks from full output
+        if (/division by zero/.test(all)) return "You're dividing by zero. Check the denominator value.";
+        if (/segmentation fault|core dumped/.test(all)) return "The program crashed (bad memory access). Check array bounds, pointers, and scanf <code>&amp;</code>.";
+        if (/undefined reference/.test(all)) return "A function was declared/called but not found. Check the function name or missing library.";
+        return '';
+      }
+
+      function renderDiagCards(diags) {
+        if (!diags.length) return '';
+        const show = diags.slice(0, 6);
+        return '<div class="diag-list">' + show.map(d =>
+          '<div class="diag-item ' + esc(d.sev) + '">' +
+            '<div class="diag-head"><span class="sev ' + esc(d.sev) + '">' + esc(d.sev) + '</span>' +
+            '<span class="diag-loc">line ' + d.line + (d.col ? ', col ' + d.col : '') + '</span></div>' +
+            '<div class="diag-msg">' + esc(d.msg || '(no message)') + '</div>' +
+          '</div>'
+        ).join('') + '</div>';
+      }
+
       function positionCodeHighlight() {
         if (!errorLine) {
           codeHighlight.classList.remove('show');
@@ -1063,21 +1140,43 @@
         const exec = data.execResult;
 
         // Find and highlight the first source error line (compiler/runtime).
-        const loc = lineFromCompilerText(diag) || (!exec ? null : lineFromCompilerText(textOf(exec.stderr)));
+        const diags = parseDiagnostics(diag);
+        const loc = (diags.find(d => d.sev === 'error') || diags[0]) || lineFromCompilerText(diag) || (!exec ? null : lineFromCompilerText(textOf(exec && exec.stderr)));
         if (loc && loc.line) showErrorHighlight(loc.line, loc.col);
         else clearErrorHighlight();
 
-        if (diag) {
-          const locNote = loc ? '<div style="margin-bottom:8px;color:#ff9aa7;font-weight:700;">Error at line ' + loc.line + (loc.col ? ', col ' + loc.col : '') + ' ? highlighted in editor.</div>' : '';
-          html.push(locNote + '<span class="diag">' + esc(diag) + '</span>');
-        }
-
         if (!exec) {
-          html.push('? compilation failed');
-          outEl.innerHTML = html.join('\n\n');
+          const mainMsg = (diags.find(d => d.sev === 'error') || diags[0] || {}).msg || 'Your code could not be compiled.';
+          const tip = friendlyHint(diags, diag);
+          html.push(
+            '<div class="out-banner err">' +
+              '<span class="out-badge err">COMPILE ERROR</span>' +
+              (loc && loc.line ? '<span class="out-loc">Line ' + loc.line + (loc.col ? ', Col ' + loc.col : '') + '</span>' : '<span class="out-loc">Fix the code and run again</span>') +
+            '</div>' +
+            '<div class="out-main"><strong>Problem:</strong> ' + esc(mainMsg) + '</div>' +
+            (tip ? '<div class="out-tip"><b>Tip:</b> ' + tip + '</div>' : '') +
+            (loc && loc.line ? '<div class="out-actions"><button type="button" class="jump-btn" id="jumpErrBtn">Jump to line ' + loc.line + '</button></div>' : '') +
+            renderDiagCards(diags) +
+            (diag ? '<details class="raw-details"><summary>Full compiler message</summary><pre>' + esc(diag) + '</pre></details>' : '')
+          );
+          outEl.innerHTML = html.join('');
+          const jump = document.getElementById('jumpErrBtn');
+          if (jump && loc && loc.line) jump.onclick = () => showErrorHighlight(loc.line, loc.col || 1);
           setStatus('Compile error', 'err');
           metaEl.textContent = loc ? ('Fix line ' + loc.line + ' then run again') : 'No program was run';
           return;
+        }
+
+        // Warnings (compiled, but useful to see)
+        if (diags.length) {
+          const warns = diags.filter(d => d.sev === 'warning');
+          const notes = diags.filter(d => d.sev !== 'warning');
+          const label = warns.length ? 'WARNINGS' : 'NOTES';
+          html.push(
+            '<div class="out-banner warn"><span class="out-badge warn">' + label + '</span><span class="out-loc">Code compiled, but check this</span></div>' +
+            renderDiagCards(diags)
+          );
+          if (notes.length || warns.length) html.push('<details class="raw-details"><summary>Full compiler message</summary><pre>' + esc(diag) + '</pre></details>');
         }
 
         const out = stripAnsi(textOf(exec.stdout));
@@ -1090,23 +1189,23 @@
               ? '<span class="typed">' + esc(p.text) + '</span>'
               : esc(p.text))).join('')
             : esc(out);
-          html.push(body.replace(/\s+$/, ''));
+          html.push('<div style="margin-top:8px">' + body.replace(/\s+$/, '') + '</div>');
         }
-        if (err) html.push('<span class="diag">[stderr]\n' + esc(err.replace(/\s+$/, '')) + '</span>');
-        if (!out && !err) html.push('(no output)');
+        if (err) html.push('<div class="out-tip" style="border-color:rgba(255,107,125,.25);background:rgba(255,107,125,.08);color:#ffd7dc"><b style="color:#ffb3bf">Program error output:</b>\n' + esc(err.replace(/\s+$/, '')) + '</div>');
+        if (!out && !err && !diags.length) html.push('<div class="out-dim">(no output)</div>');
 
         if (echo && echo.tokens.length) {
           if (echo.analysis.fields.length) {
-            html.push('<span class="io-note">Input: ' + esc(summarizeInput(echo.analysis.fields, echo.tokens)) + '</span>');
+            html.push('<div class="io-note">Input: ' + esc(summarizeInput(echo.analysis.fields, echo.tokens)) + '</div>');
           } else if (t && t.leftover.length) {
-            html.push('<span class="io-note">Input: ' + esc(t.leftover.join(' ')) + '</span>');
+            html.push('<div class="io-note">Input: ' + esc(t.leftover.join(' ')) + '</div>');
           }
         }
 
-        html.push('— exited with code ' + exec.code + ' · ' + Math.round(ms) + ' ms');
-
-        outEl.innerHTML = html.join('\n\n');
         const ok = exec.code === 0;
+        html.push('<div class="' + (ok ? 'out-okline' : 'diag') + '" style="margin-top:10px">' + (ok ? '? Program finished' : '? Runtime error (exit code ' + exec.code + ')') + ' ? ' + Math.round(ms) + ' ms</div>');
+
+        outEl.innerHTML = html.join('');
         setStatus(ok ? 'Success' : 'Runtime error', ok ? 'ok' : 'err');
         metaEl.textContent = ok ? 'Ran in ' + Math.round(ms) + ' ms' : 'Exit code ' + exec.code;
       }
@@ -1191,7 +1290,9 @@
           }
           setStatus('Input needed', 'err');
           metaEl.textContent = 'Code compiled - fix input, then run';
-          outEl.textContent = msg;
+          outEl.innerHTML =
+            '<div class="out-banner warn"><span class="out-badge warn">INPUT NEEDED</span><span class="out-loc">Code compiled OK</span></div>' +
+            '<div class="out-main" style="color:#ffeec7"><strong style="color:#ffd28a">Before running:</strong> ' + esc(msg).replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>') + '</div>';
           inputInfo.classList.add('bad');
           stdinRow.hidden = false;
           stdinRow.classList.remove('collapsed');
