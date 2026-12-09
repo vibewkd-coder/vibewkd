@@ -176,11 +176,16 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
       </div>
     </section>
   </main>
-  <!-- Crisp chat widget -->
+  <!-- Crisp chat widget (dark/light switchable) -->
+  <button id="crispThemeToggle" class="crisp-theme-toggle" type="button" aria-label="Switch chat to light mode" title="Switch chat to light mode">
+    <span class="crisp-theme-icon" aria-hidden="true">☀️</span>
+  </button>
   <script type="text/javascript">
     window.$crisp = [];
     window.CRISP_WEBSITE_ID = "cc1cb393-487e-4dd8-ac90-430dfb820c3e";
-    $crisp.push(["config", "color:mode", ["dark"]]);
+    var _crispMode = "dark";
+    try { if (localStorage.getItem("crisp-theme") === "light") { _crispMode = "light"; } } catch (e) {}
+    $crisp.push(["config", "color:mode", [_crispMode]]);
     (function () {
       d = document;
       s = d.createElement("script");
@@ -188,6 +193,24 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
       s.async = 1;
       d.getElementsByTagName("head")[0].appendChild(s);
     })();
+    document.addEventListener("DOMContentLoaded", function () {
+      var btn = document.getElementById("crispThemeToggle");
+      if (!btn) return;
+      var icon = btn.querySelector(".crisp-theme-icon");
+      function paint(mode) {
+        if (icon) icon.textContent = mode === "dark" ? "☀️" : "🌙";
+        var label = mode === "dark" ? "Switch chat to light mode" : "Switch chat to dark mode";
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+      }
+      paint(_crispMode);
+      btn.addEventListener("click", function () {
+        _crispMode = _crispMode === "dark" ? "light" : "dark";
+        try { localStorage.setItem("crisp-theme", _crispMode); } catch (e) {}
+        $crisp.push(["config", "color:mode", [_crispMode]]);
+        paint(_crispMode);
+      });
+    });
   </script>
 </body>
 </html>
