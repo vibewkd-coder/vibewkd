@@ -76,9 +76,12 @@
     #stdinTextWrap[hidden] { display: none; }
     .input-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
     .input-line[hidden] { display: none; }
-    .input-line.done .input-line-label { color: var(--muted); }
-    .input-line.done .input-line-label::after { content: " ✓"; color: var(--accent); font-size: 11px; }
-    .input-line.done input { color: var(--muted); }
+        .input-line.done .input-line-label { color: var(--muted); }
+    .line-ok { width: 24px; height: 24px; border-radius: 999px; border:1px solid rgba(134,217,174,.28); background: rgba(134,217,174,.08); color: var(--accent); display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:0 0 auto; cursor:pointer; padding:0; }
+    .line-ok:hover { background: rgba(134,217,174,.16); }
+    .line-ok.show { background: rgba(134,217,174,.18); border-color: rgba(134,217,174,.45); }
+    .line-ok[hidden] { display:none !important; }
+    .input-line.done input { color: #cfeee0; border-color: rgba(134,217,174,.28); }
     .line-note { margin-left: 6px; font-family: var(--mono); font-size: 10px; color: var(--muted); border: 1px dashed var(--line-soft); border-radius: 999px; padding: 1px 6px; }
     .input-error { flex: 1 1 100%; font-family: var(--mono); font-size: 11px; color: var(--danger); }
     .input-error[hidden] { display: none; }
@@ -817,9 +820,18 @@
             err.className = 'input-error';
             err.hidden = true;
 
+            const ok = document.createElement('button');
+            ok.type = 'button';
+            ok.className = 'line-ok';
+            ok.innerHTML = '&#10003;';
+            ok.title = 'Confirm value';
+            ok.setAttribute('aria-label', 'Confirm value');
+            ok.addEventListener('click', () => advanceFrom(slot));
+
             row.appendChild(lab);
             row.appendChild(input);
             row.appendChild(typeTag(field));
+            row.appendChild(ok);
             row.appendChild(err);
             inputFieldsEl.appendChild(row);
           }
@@ -836,13 +848,30 @@
         return inputFieldsEl.querySelector('[data-slot="' + slot + '"]');
       }
 
+      function isSlotValid(slot) {
+        const entry = inputOrder.find((x) => x.slot === slot);
+        if (!entry) return false;
+        const value = entry.el.value.trim();
+        if (!value) return false;
+        const field = fieldBySlot[slot];
+        return !field || tokenFits(value, field.type);
+      }
+
       function applyVisibility() {
         inputOrder.forEach((x) => {
           const row = fieldRow(x.slot);
           if (!row) return;
           const show = x.slot <= visibleThrough;
           row.hidden = !show;
-          row.classList.toggle('done', show && !!x.el.value.trim() && x.slot < visibleThrough);
+          const valid = isSlotValid(x.slot);
+          const done = show && valid && x.slot < visibleThrough;
+          row.classList.toggle('done', done);
+          const ok = row.querySelector('.line-ok');
+          if (ok) {
+            ok.classList.toggle('show', valid);
+            ok.hidden = !show;
+            ok.title = done ? 'Value confirmed' : 'Confirm value';
+          }
         });
         // Show a printf prompt when its scanf line becomes visible.
         inputFieldsEl.querySelectorAll('.input-prompt[data-prompt-for]').forEach((p) => {
@@ -900,7 +929,9 @@
           next.el.focus();
           return;
         }
-        // Last value: stay here. Run only when the user clicks Run / presses Ctrl+Enter.
+        // Last value: confirm it (show tick) but don't auto-run.
+        revealThrough(slot + 1);
+        applyVisibility();
         entry.el.focus();
       }
 
