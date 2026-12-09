@@ -657,6 +657,26 @@
         stdinEl.focus();
       }
 
+      function hideInputErrors() {
+        inputInfo.classList.remove('bad', 'good');
+        fieldInputs.forEach((el) => el && el.classList.remove('bad'));
+        stdinRow.classList.remove('attention');
+      }
+
+      function resetInputValues() {
+        stdinEl.value = '';
+        save(STDIN_KEY, '');
+        inputOrder.forEach((x) => {
+          x.el.value = '';
+          x.el.classList.remove('bad');
+        });
+        stdinRow.classList.remove('collapsed');
+        inputPreview.hidden = true;
+        inputPreview.textContent = '';
+        updateInputInfo(true);
+        hideInputErrors();
+      }
+
       function updateInputInfo(forceCollapse) {
         const analysis = analyzeInput(codeEl.value);
         const validation = validateInput(stdinEl.value, analysis);
@@ -900,6 +920,8 @@
         outEl.textContent = '';
 
         const started = performance.now();
+        const stdinUsed = stdinEl.value;
+        const inputWasUsed = !!analysis.count || analysis.lineBased || READS_INPUT.test(src);
         try {
           const id = await pickCompiler();
           const payload = {
@@ -921,7 +943,11 @@
           const echo = analysis.count || READS_INPUT.test(src)
             ? { analysis: analysis, tokens: inputTokens(stdinEl.value) }
             : null;
-          render(await res.json(), performance.now() - started, echo);
+          const data = await res.json();
+          render(data, performance.now() - started, echo);
+          // A completed run consumes the values, so the next Run starts fresh.
+          // Keep them if compilation failed or the user already typed new values.
+          if (inputWasUsed && data.execResult && stdinEl.value === stdinUsed) resetInputValues();
         } catch (e) {
           outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
           setStatus('Error', 'err');
