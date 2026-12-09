@@ -181,27 +181,53 @@
     .suggest-item:hover { background:rgba(255,255,255,.05); }
     .suggest-item.active { background: rgba(134,217,174,.14); box-shadow: inset 0 0 0 1px rgba(134,217,174,.18); color:#f4fffa; }
     .suggest-kind { font-size:9px; color:#9aa4af; min-width:34px; text-transform:uppercase; letter-spacing:.35px; flex:0 0 auto; text-align:left; }
-    .suggest-item.active .suggest-kind { color:#bfead5; }
+    .suggest-item.active .suggest-kind { color:#d9efe5; }
     .suggest-main { min-width: 0; flex: 1; }
-    .suggest-label { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .suggest-label { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8edf3; }
     .suggest-label strong { color:var(--accent); font-weight:700; }
+    .suggest-rest { color:#9fb0c2; }
     .suggest-detail { display:block; font-size:10px; color:#98a2ae; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .suggest-item.active .suggest-detail { color:#cfe8da; }
+    .suggest-item.active .suggest-detail { color:#d4e6dc; }
+    .suggest-item.kind-fn .suggest-label strong { color:#8ecbff; }
+    .suggest-item.kind-kw .suggest-label strong { color:#ff9ac1; }
+    .suggest-item.kind-type .suggest-label strong { color:#7fd7ff; }
+    .suggest-item.kind-pre .suggest-label strong { color:#86e8a8; }
+    .suggest-item.kind-snip .suggest-label strong { color:#ffd28a; }
+    .suggest-kind.kind-fn { color:#8ecbff; }
+    .suggest-kind.kind-kw { color:#ff9ac1; }
+    .suggest-kind.kind-type { color:#7fd7ff; }
+    .suggest-kind.kind-pre { color:#86e8a8; }
+    .suggest-kind.kind-snip { color:#ffd28a; }
 
     /* Theme-specific tweaks */
     body[data-play-theme="terminal"] .suggest-box { background: rgba(7, 16, 10, 0.84); border-color:rgba(125,255,154,.18); box-shadow: 0 14px 30px rgba(0,0,0,.34); }
     body[data-play-theme="terminal"] .suggest-item:hover { background:rgba(125,255,154,.06); }
     body[data-play-theme="terminal"] .suggest-item.active { background: rgba(125,255,154,.12); box-shadow: inset 0 0 0 1px rgba(125,255,154,.18); }
     body[data-play-theme="terminal"] .suggest-label strong { color:#9dffb4; }
+    body[data-play-theme="terminal"] .suggest-rest { color:#8fcfa4; }
     body[data-play-theme="terminal"] .suggest-kind { color:#7ea98c; }
+    body[data-play-theme="terminal"] .suggest-item.kind-fn .suggest-label strong { color:#caffc2; }
+    body[data-play-theme="terminal"] .suggest-item.kind-kw .suggest-label strong { color:#7dff9a; }
+    body[data-play-theme="terminal"] .suggest-item.kind-type .suggest-label strong { color:#d7ff8a; }
+    body[data-play-theme="terminal"] .suggest-item.kind-pre .suggest-label strong { color:#b7ff7a; }
 
     body[data-play-theme="mac"] .suggest-box { background: rgba(48, 50, 58, 0.66); border-color: rgba(255,255,255,.16); backdrop-filter: blur(24px) saturate(130%); -webkit-backdrop-filter: blur(24px) saturate(130%); }
     body[data-play-theme="mac"] .suggest-item.active { background: rgba(99, 163, 255, 0.28); box-shadow: inset 0 0 0 1px rgba(130,185,255,.18); }
     body[data-play-theme="mac"] .suggest-label strong { color:#a9d2ff; }
+    body[data-play-theme="mac"] .suggest-rest { color:#b8c5d6; }
+    body[data-play-theme="mac"] .suggest-item.kind-fn .suggest-label strong { color:#9fd3ff; }
+    body[data-play-theme="mac"] .suggest-item.kind-kw .suggest-label strong { color:#ffb0c8; }
+    body[data-play-theme="mac"] .suggest-item.kind-type .suggest-label strong { color:#8ee3ff; }
+    body[data-play-theme="mac"] .suggest-item.kind-pre .suggest-label strong { color:#a6e8b6; }
 
     body[data-play-theme="aurora"] .suggest-box { background: rgba(34, 28, 56, 0.74); border-color:rgba(199,146,255,.18); }
     body[data-play-theme="aurora"] .suggest-item.active { background: rgba(199,146,255,.14); box-shadow: inset 0 0 0 1px rgba(199,146,255,.18); }
     body[data-play-theme="aurora"] .suggest-label strong { color:#e4c2ff; }
+    body[data-play-theme="aurora"] .suggest-rest { color:#cfc3e8; }
+    body[data-play-theme="aurora"] .suggest-item.kind-fn .suggest-label strong { color:#9fd3ff; }
+    body[data-play-theme="aurora"] .suggest-item.kind-kw .suggest-label strong { color:#ff9ac1; }
+    body[data-play-theme="aurora"] .suggest-item.kind-type .suggest-label strong { color:#7fd7ff; }
+    body[data-play-theme="aurora"] .suggest-item.kind-pre .suggest-label strong { color:#8ef0c6; }
 
     body[data-play-theme="terminal"] .bg-orb { opacity:.18; filter: blur(10px); }
     body[data-play-theme="terminal"] .play-card { background: rgba(6, 12, 8, 0.9); border-color: rgba(125,255,154,.18); box-shadow: 0 0 0 1px rgba(125,255,154,.05), 0 18px 40px rgba(0,0,0,.35); }
@@ -1391,15 +1417,14 @@
         suggestBox.innerHTML = '';
         suggestItems.forEach((item, i) => {
           const row = document.createElement('div');
-          row.className = 'suggest-item' + (i === suggestIndex ? ' active' : '');
+          row.className = 'suggest-item kind-' + esc(item.kind) + (i === suggestIndex ? ' active' : '');
           row.setAttribute('role', 'option');
           row.dataset.index = String(i);
-          const low = suggestPrefix.toLowerCase();
           const label = item.label;
           const head = label.slice(0, suggestPrefix.length);
           const tail = label.slice(suggestPrefix.length);
-          row.innerHTML = '<span class="suggest-kind">' + esc(item.kind) + '</span>' +
-            '<span class="suggest-main"><span class="suggest-label"><strong>' + esc(head) + '</strong>' + esc(tail) + '</span>' +
+          row.innerHTML = '<span class="suggest-kind kind-' + esc(item.kind) + '">' + esc(item.kind) + '</span>' +
+            '<span class="suggest-main"><span class="suggest-label"><strong>' + esc(head) + '</strong><span class="suggest-rest">' + esc(tail) + '</span></span>' +
             '<span class="suggest-detail">' + esc(item.detail || '') + '</span></span>';
           row.addEventListener('mousedown', (e) => { e.preventDefault(); applySuggestion(i); });
           suggestBox.appendChild(row);
