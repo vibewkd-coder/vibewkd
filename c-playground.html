@@ -37,7 +37,18 @@
     .code-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; }
     .code-highlight { position: absolute; left: 0; right: 0; top: 0; height: 0; background: rgba(255, 107, 125, 0.12); border-left: 3px solid rgba(255, 107, 125, 0.75); pointer-events: none; display: none; z-index: 1; }
     .code-highlight.show { display: block; }
-    #code { position: relative; z-index: 2; width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #e8eef6; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; }
+    #codeHL, #code { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; letter-spacing: normal; word-spacing: normal; }
+    #codeHL { position: absolute; inset: 0; margin: 0; border: 0; background: transparent; color: #d7e2f0; pointer-events: none; z-index: 1; overflow: hidden; }
+    #codeHL .tok-kw { color: #ff9ac1; font-weight: 600; }
+    #codeHL .tok-type { color: #7fd7ff; }
+    #codeHL .tok-str { color: #ffd28a; }
+    #codeHL .tok-num { color: #c3a6ff; }
+    #codeHL .tok-com { color: #7f8b99; font-style: italic; }
+    #codeHL .tok-pre { color: #86e8a8; }
+    #codeHL .tok-fn { color: #8ecbff; }
+    #code { position: relative; z-index: 2; width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; resize: none; margin: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: #86e8a8; }
+    #code::selection { background: rgba(134, 217, 174, 0.22); }
+    #code::-moz-selection { background: rgba(134, 217, 174, 0.22); }
     #code::selection { background: rgba(134, 217, 174, 0.28); }
 
     .stdin-block { margin-top: 12px; }
@@ -174,9 +185,10 @@
         <div id="editorBox" class="editor">
           <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
           <div class="code-wrap">
-            <div id="codeHighlight" class="code-highlight" aria-hidden="true"></div>
-            <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
-          </div>
+          <div id="codeHighlight" class="code-highlight" aria-hidden="true"></div>
+          <pre id="codeHL" class="code-hl" aria-hidden="true"></pre>
+          <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+        </div>
         </div>
 
         <div class="stdin-block" id="stdinRow">
@@ -260,6 +272,7 @@
       const gutter = document.getElementById('gutter');
       const editorBox = document.getElementById('editorBox');
       const codeHighlight = document.getElementById('codeHighlight');
+      const codeHL = document.getElementById('codeHL');
       let errorLine = 0;
       let errorCol = 0;
 
@@ -953,6 +966,64 @@
         return String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
       }
 
+      function highlightC(src) {
+        const s = String(src || '');
+        let out = '';
+        let i = 0;
+        const kw = /^(?:auto|break|case|const|continue|default|do|else|enum|extern|for|goto|if|inline|register|restrict|return|sizeof|static|struct|switch|typedef|union|volatile|while|_Alignas|_Alignof|_Atomic|_Bool|_Complex|_Generic|_Imaginary|_Noreturn|_Static_assert|_Thread_local)\b/;
+        const typ = /^(?:void|char|short|int|long|float|double|signed|unsigned|bool|size_t|ssize_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|FILE)\b/;
+        while (i < s.length) {
+          const ch = s[i];
+          const rest = s.slice(i);
+          let m;
+          // preprocessor (line start)
+          if (ch === '#' && (i === 0 || s[i - 1] === '\n')) {
+            m = rest.match(/^#[^\n]*/);
+            if (m) { out += '<span class="tok-pre">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          }
+          // comments
+          m = rest.match(/^\/\/[^\n]*/);
+          if (m) { out += '<span class="tok-com">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          m = rest.match(/^\/\*[\s\S]*?\*\//);
+          if (m) { out += '<span class="tok-com">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          m = rest.match(/^\/\*[\s\S]*$/);
+          if (m) { out += '<span class="tok-com">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          // strings / chars
+          m = rest.match(/^"(?:\\.|[^"\\\n])*"?/);
+          if (m) { out += '<span class="tok-str">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          m = rest.match(/^'(?:\\.|[^'\\\n])+'?/);
+          if (m) { out += '<span class="tok-str">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          // numbers
+          m = rest.match(/^(?:0[xX][0-9a-fA-F]+(?:\.[0-9a-fA-FpP+-]+)?|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)(?:[uUlLfF]+)?\b/);
+          if (m) { out += '<span class="tok-num">' + esc(m[0]) + '</span>'; i += m[0].length; continue; }
+          // identifiers / keywords / types / functions
+          m = rest.match(/^[A-Za-z_]\w*/);
+          if (m) {
+            const w = m[0];
+            if (kw.test(w)) out += '<span class="tok-kw">' + esc(w) + '</span>';
+            else if (typ.test(w)) out += '<span class="tok-type">' + esc(w) + '</span>';
+            else if (/^\s*\(/.test(rest.slice(w.length))) out += '<span class="tok-fn">' + esc(w) + '</span>';
+            else out += esc(w);
+            i += w.length;
+            continue;
+          }
+          out += esc(ch);
+          i += 1;
+        }
+        if (s.endsWith('\n')) out += ' ';
+        return out;
+      }
+
+      function renderCodeHighlight() {
+        codeHL.innerHTML = highlightC(codeEl.value);
+        syncCodeScroll();
+      }
+
+      function syncCodeScroll() {
+        codeHL.scrollTop = codeEl.scrollTop;
+        codeHL.scrollLeft = codeEl.scrollLeft;
+      }
+
       // Place each value the user typed right after the prompt that asked for it,
       // so the output reads like a real terminal session.
       function buildTranscript(stdout, analysis, tokens) {
@@ -1205,15 +1276,17 @@
       stdinEl.value = load(STDIN_KEY) || '';
 
       updateGutter();
+      renderCodeHighlight();
       updateInputInfo();
 
       codeEl.addEventListener('input', () => {
         if (errorLine) clearErrorHighlight();
         updateGutter();
+        renderCodeHighlight();
         save(CODE_KEY, codeEl.value);
         updateInputInfo();
       });
-      codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; positionCodeHighlight(); });
+      codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; syncCodeScroll(); positionCodeHighlight(); });
       stdinEl.addEventListener('input', () => {
         save(STDIN_KEY, stdinEl.value);
         stdinRow.classList.remove('attention');
