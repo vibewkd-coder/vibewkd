@@ -776,12 +776,13 @@
         });
         visibleThrough = 0;
         applyVisibility();
-        stdinRow.classList.remove('collapsed');
         inputPreview.hidden = true;
         inputPreview.textContent = '';
         stdinSummaryText.textContent = '';
-        updateInputInfo(true);
         hideInputErrors();
+        stdinRow.classList.remove('collapsed');
+        // Hide after a completed run; it will open again only on next Run if needed.
+        stdinRow.hidden = true;
       }
 
       function updateInputInfo(forceCollapse) {
@@ -790,12 +791,16 @@
         const tokens = inputTokens(stdinEl.value);
         const needsInput = !!analysis.count || analysis.lineBased;
         const hasForm = !!analysis.count;
+        // Keep the panel hidden until Run asks for input (or user has already entered values).
+        const reveal = !!forceCollapse || !!stdinEl.value.trim() || stdinRow.contains(document.activeElement);
 
-        stdinRow.hidden = !needsInput;
+        stdinRow.hidden = !(needsInput && reveal);
         if (!needsInput) {
           stdinRow.classList.remove('collapsed');
+          stdinSummaryText.textContent = '';
           return;
         }
+        if (!reveal) return;
 
         const signature = inputSignature(analysis);
         if (signature !== fieldSignature) {
@@ -1096,6 +1101,7 @@
 
         // 2) Code compiles. Now require valid stdin before running.
         if (analysis.count && !validation.ok) {
+          updateInputInfo(true); // reveal input panel only now (on Run)
           const hint = currentHint ? ' Hint: ' + currentHint + '.' : '';
           let msg;
           if (validation.reason === 'empty') {
@@ -1116,6 +1122,7 @@
           metaEl.textContent = 'Code compiled - fix input, then run';
           outEl.textContent = msg;
           inputInfo.classList.add('bad');
+          stdinRow.hidden = false;
           stdinRow.classList.remove('collapsed');
           const bad = validation.field ? fieldInputs[validation.field.slot] : null;
           if (bad) bad.classList.add('bad');
@@ -1125,6 +1132,8 @@
         }
 
         // 3) Compile OK + input OK (or not needed): run.
+        // Hide panel for programs with no input.
+        if (!(!!analysis.count || analysis.lineBased)) stdinRow.hidden = true;
         const echo = (analysis.count || READS_INPUT.test(src))
           ? { analysis: analysis, tokens: inputTokens(stdinEl.value) }
           : null;
