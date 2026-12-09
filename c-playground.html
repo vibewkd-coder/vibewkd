@@ -157,6 +157,20 @@
 
 
     .theme-cycle-btn { display:inline-flex; align-items:center; gap:8px; min-width: 118px; justify-content:center; }
+    .suggest-box { position:absolute; z-index:6; min-width:240px; max-width:min(420px, calc(100% - 24px)); max-height:240px; overflow:auto; background:#1f232a; border:1px solid rgba(255,255,255,.12); border-radius:10px; box-shadow:0 14px 30px rgba(0,0,0,.35); padding:4px; }
+    .suggest-box[hidden] { display:none !important; }
+    .suggest-item { display:flex; align-items:center; gap:10px; padding:7px 9px; border-radius:8px; cursor:pointer; font-family:var(--mono); font-size:12px; color:var(--text); }
+    .suggest-item:hover, .suggest-item.active { background:rgba(134,217,174,.12); color:#dff8ec; }
+    .suggest-kind { font-size:9px; color:var(--muted); min-width:34px; text-transform:uppercase; letter-spacing:.4px; flex:0 0 auto; }
+    .suggest-main { min-width:0; flex:1; }
+    .suggest-label { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .suggest-label strong { color:var(--accent); font-weight:700; }
+    .suggest-detail { display:block; font-size:10px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    body[data-play-theme="terminal"] .suggest-box { background:#071008; border-color:rgba(125,255,154,.22); }
+    body[data-play-theme="terminal"] .suggest-item:hover, body[data-play-theme="terminal"] .suggest-item.active { background:rgba(125,255,154,.12); color:#caffd6; }
+    body[data-play-theme="mac"] .suggest-box { background:#25262c; border-color:rgba(255,255,255,.14); }
+    body[data-play-theme="aurora"] .suggest-box { background:#221a3a; border-color:rgba(199,146,255,.22); }
+    body[data-play-theme="aurora"] .suggest-item:hover, body[data-play-theme="aurora"] .suggest-item.active { background:rgba(199,146,255,.14); }
     .theme-dot { width:10px; height:10px; border-radius:999px; background: linear-gradient(135deg,#86d9ae,#8ecbff); box-shadow:0 0 0 2px rgba(255,255,255,.06); flex: 0 0 auto; }
 
     /* Playground-only themes */
@@ -273,6 +287,7 @@
           <div id="codeHighlight" class="code-highlight" aria-hidden="true"></div>
           <pre id="codeHL" class="code-hl" aria-hidden="true"></pre>
           <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+          <div id="suggestBox" class="suggest-box" hidden role="listbox" aria-label="Code suggestions"></div>
         </div>
         </div>
 
@@ -364,8 +379,13 @@
       const editorBox = document.getElementById('editorBox');
       const codeHighlight = document.getElementById('codeHighlight');
       const codeHL = document.getElementById('codeHL');
+      const suggestBox = document.getElementById('suggestBox');
       let errorLine = 0;
       let errorCol = 0;
+      let suggestItems = [];
+      let suggestIndex = 0;
+      let suggestPrefix = '';
+      let suggestStart = 0;
 
       const CACHE_KEY = 'wkd_gcc_id';
       const CODE_KEY = 'wkd_c_code';
@@ -1215,6 +1235,136 @@
       function syncCodeScroll() {
         codeHL.scrollTop = codeEl.scrollTop;
         codeHL.scrollLeft = codeEl.scrollLeft;
+        positionSuggestBox();
+      }
+
+      const SUGGESTIONS = [
+        { label:'printf', insert:'printf("', tail:'");', kind:'fn', detail:'print formatted output' },
+        { label:'scanf', insert:'scanf("', tail:'", &);', kind:'fn', detail:'read input (cursor in format)' },
+        { label:'puts', insert:'puts("', tail:'");', kind:'fn', detail:'print string + newline' },
+        { label:'putchar', insert:'putchar(', tail:');', kind:'fn', detail:'print one character' },
+        { label:'fgets', insert:'fgets(', tail:', sizeof(buf), stdin);', kind:'fn', detail:'read a line' },
+        { label:'strlen', insert:'strlen(', tail:')', kind:'fn', detail:'string length' },
+        { label:'strcmp', insert:'strcmp(', tail:')', kind:'fn', detail:'compare strings' },
+        { label:'strcpy', insert:'strcpy(', tail:')', kind:'fn', detail:'copy string' },
+        { label:'malloc', insert:'malloc(', tail:')', kind:'fn', detail:'allocate memory' },
+        { label:'free', insert:'free(', tail:');', kind:'fn', detail:'free memory' },
+        { label:'return', insert:'return ', tail:';', kind:'kw', detail:'return from function' },
+        { label:'include', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'common header' },
+        { label:'main', insert:'int main(void) {\n    ', tail:'\n    return 0;\n}', kind:'snip', detail:'main function' },
+        { label:'if', insert:'if (', tail:') {\n    \n}', kind:'kw', detail:'if block' },
+        { label:'else', insert:'else {\n    ', tail:'\n}', kind:'kw', detail:'else block' },
+        { label:'for', insert:'for (int i = 0; i < n; i++) {\n    ', tail:'\n}', kind:'kw', detail:'for loop' },
+        { label:'while', insert:'while (', tail:') {\n    \n}', kind:'kw', detail:'while loop' },
+        { label:'switch', insert:'switch (', tail:') {\n    case 1:\n        break;\n    default:\n        break;\n}', kind:'kw', detail:'switch block' },
+        { label:'struct', insert:'struct ', tail:' {\n    \n};', kind:'kw', detail:'struct type' },
+        { label:'typedef', insert:'typedef ', tail:';', kind:'kw', detail:'type alias' },
+        { label:'int', insert:'int ', tail:'', kind:'type', detail:'integer type' },
+        { label:'char', insert:'char ', tail:'', kind:'type', detail:'character type' },
+        { label:'float', insert:'float ', tail:'', kind:'type', detail:'float type' },
+        { label:'double', insert:'double ', tail:'', kind:'type', detail:'double type' },
+        { label:'void', insert:'void ', tail:'', kind:'type', detail:'void type' },
+        { label:'break', insert:'break;', tail:'', kind:'kw', detail:'break loop/switch' },
+        { label:'continue', insert:'continue;', tail:'', kind:'kw', detail:'continue loop' }
+      ];
+
+      function currentWord() {
+        const pos = codeEl.selectionStart;
+        const before = codeEl.value.slice(0, pos);
+        const m = before.match(/[A-Za-z_#][A-Za-z0-9_]*$/);
+        if (!m) return null;
+        if (codeEl.selectionStart !== codeEl.selectionEnd) return null;
+        return { prefix: m[0], start: pos - m[0].length, end: pos };
+      }
+
+      function getSuggestions(prefix) {
+        const p = String(prefix || '');
+        const low = p.toLowerCase();
+        if (p.length < 1) return [];
+        return SUGGESTIONS
+          .filter(s => s.label.toLowerCase().startsWith(low) && s.label.toLowerCase() !== low)
+          .slice(0, 8);
+      }
+
+      function hideSuggestions() {
+        suggestItems = [];
+        suggestIndex = 0;
+        suggestPrefix = '';
+        suggestBox.hidden = true;
+        suggestBox.innerHTML = '';
+      }
+
+      function positionSuggestBox() {
+        if (suggestBox.hidden) return;
+        const pos = codeEl.selectionStart;
+        const before = codeEl.value.slice(0, pos);
+        const lines = before.split('\n');
+        const line = lines.length - 1;
+        const col = lines[lines.length - 1].length;
+        const { lineH, padTop } = codeMetrics();
+        const cs = getComputedStyle(codeEl);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        const charW = 7.8; // monospace approx; good enough
+        let left = padLeft + col * charW - codeEl.scrollLeft;
+        let top = padTop + (line + 1) * lineH - codeEl.scrollTop + 4;
+        const maxLeft = Math.max(8, codeEl.clientWidth - 260);
+        left = Math.max(8, Math.min(left, maxLeft));
+        if (top + 180 > codeEl.clientHeight) top = Math.max(8, padTop + line * lineH - codeEl.scrollTop - 180);
+        suggestBox.style.left = left + 'px';
+        suggestBox.style.top = top + 'px';
+      }
+
+      function renderSuggestions() {
+        suggestBox.innerHTML = '';
+        suggestItems.forEach((item, i) => {
+          const row = document.createElement('div');
+          row.className = 'suggest-item' + (i === suggestIndex ? ' active' : '');
+          row.setAttribute('role', 'option');
+          row.dataset.index = String(i);
+          const low = suggestPrefix.toLowerCase();
+          const label = item.label;
+          const head = label.slice(0, suggestPrefix.length);
+          const tail = label.slice(suggestPrefix.length);
+          row.innerHTML = '<span class="suggest-kind">' + esc(item.kind) + '</span>' +
+            '<span class="suggest-main"><span class="suggest-label"><strong>' + esc(head) + '</strong>' + esc(tail) + '</span>' +
+            '<span class="suggest-detail">' + esc(item.detail || '') + '</span></span>';
+          row.addEventListener('mousedown', (e) => { e.preventDefault(); applySuggestion(i); });
+          suggestBox.appendChild(row);
+        });
+        suggestBox.hidden = suggestItems.length === 0;
+        positionSuggestBox();
+      }
+
+      function showSuggestions() {
+        const w = currentWord();
+        if (!w) { hideSuggestions(); return; }
+        const items = getSuggestions(w.prefix);
+        if (!items.length) { hideSuggestions(); return; }
+        suggestItems = items;
+        suggestPrefix = w.prefix;
+        suggestStart = w.start;
+        suggestIndex = 0;
+        renderSuggestions();
+      }
+
+      function applySuggestion(index) {
+        const item = suggestItems[index];
+        const w = currentWord();
+        if (!item || !w) { hideSuggestions(); return; }
+        const before = codeEl.value.slice(0, w.start);
+        const after = codeEl.value.slice(w.end);
+        const insert = item.insert;
+        const tail = item.tail || '';
+        const next = before + insert + tail + after;
+        const cursor = before.length + insert.length - (item.cursorBack || 0);
+        codeEl.value = next;
+        codeEl.focus();
+        codeEl.setSelectionRange(cursor, cursor);
+        hideSuggestions();
+        updateGutter();
+        renderCodeHighlight();
+        save(CODE_KEY, codeEl.value);
+        updateInputInfo();
       }
 
       // Place each value the user typed right after the prompt that asked for it,
@@ -1524,8 +1674,15 @@
         renderCodeHighlight();
         save(CODE_KEY, codeEl.value);
         updateInputInfo();
+        showSuggestions();
       });
       codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; syncCodeScroll(); positionCodeHighlight(); });
+      codeEl.addEventListener('click', () => { showSuggestions(); });
+      codeEl.addEventListener('keyup', (e) => {
+        if (['ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key)) showSuggestions();
+        if (e.key === 'Escape') hideSuggestions();
+      });
+      codeEl.addEventListener('blur', () => { setTimeout(hideSuggestions, 120); });
       stdinEl.addEventListener('input', () => {
         save(STDIN_KEY, stdinEl.value);
         stdinRow.classList.remove('attention');
@@ -1553,6 +1710,15 @@
           run();
           return;
         }
+
+        // Suggestion navigation/accept
+        if (!suggestBox.hidden && suggestItems.length) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); suggestIndex = (suggestIndex + 1) % suggestItems.length; renderSuggestions(); return; }
+          if (e.key === 'ArrowUp') { e.preventDefault(); suggestIndex = (suggestIndex - 1 + suggestItems.length) % suggestItems.length; renderSuggestions(); return; }
+          if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); applySuggestion(suggestIndex); return; }
+          if (e.key === 'Escape') { e.preventDefault(); hideSuggestions(); return; }
+        }
+
         if (e.ctrlKey || e.metaKey || e.altKey) return;
 
         const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
