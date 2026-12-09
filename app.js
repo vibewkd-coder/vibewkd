@@ -348,6 +348,10 @@
       nameEl.textContent = it.name;
       line1El.textContent = it.l1;
       line2El.textContent = it.l2;
+      if (imgEl && it.img) {
+        imgEl.alt = it.alt || it.name;
+        if (imgEl.getAttribute('src') !== it.img) imgEl.src = it.img;
+      }
     }
 
     function showRandom(animate) {

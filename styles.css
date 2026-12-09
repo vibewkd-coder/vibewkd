@@ -431,6 +431,20 @@ body[data-theme="light"] .clock-card { background: rgba(255,255,255,0.82); }
   display:flex; align-items:center; gap:16px;
   min-width:0;
 }
+.live-media{
+  width:120px; height:78px; flex:0 0 auto;
+  border-radius:12px; overflow:hidden;
+  border:1px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.03);
+  box-shadow: 0 8px 18px rgba(0,0,0,.12);
+}
+.live-image{
+  width:100%; height:100%; display:block; object-fit:cover;
+  filter:saturate(.9) contrast(1.02) brightness(.92);
+  transform:scale(1.01);
+  transition: transform .5s ease, opacity .35s ease;
+}
+.live-panel.is-swapping .live-image{ transform:scale(1.04); }
 .live-icon-wrap{
   width:64px; height:64px; flex:0 0 auto;
   position:relative; display:grid; place-items:center;
@@ -484,16 +498,18 @@ body[data-theme="light"] .clock-card { background: rgba(255,255,255,0.82); }
 }
 
 @media (max-width: 700px){
-  .live-panel-body{ align-items:flex-start; }
+  .live-panel-body{ align-items:flex-start; flex-wrap:wrap; }
   .live-icon-wrap{ width:56px; height:56px; }
   .live-orbit::after{ transform-origin: 3px 30px; }
   .live-name{ font-size:20px; }
+  .live-media{ width:100px; height:68px; margin-left:auto; }
 }
 @media (max-width: 520px){
   .live-panel{ padding:14px; }
   .live-sub{ display:none; }
   .live-panel-body{ gap:12px; }
   .live-desc p{ font-size:12px; }
+  .live-media{ width:88px; height:60px; }
 }
 
 /* Stats */
