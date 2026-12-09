@@ -34,12 +34,20 @@
     #code { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #e8eef6; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; }
     #code::selection { background: rgba(134, 217, 174, 0.28); }
 
-    .stdin-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-    .stdin-row label { font-size: 12px; color: var(--muted); font-family: var(--mono); }
-    #stdin { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); border-radius: 10px; color: var(--text); font-family: var(--mono); font-size: 12.5px; padding: 9px 12px; outline: none; transition: border-color var(--transition); }
+    .stdin-block { margin-top: 12px; }
+    .stdin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .stdin-head label { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .stdin-info { font-size: 11px; color: var(--muted); text-align: right; }
+    .stdin-info.bad { color: var(--danger); }
+    .stdin-info.good { color: var(--accent); }
+    #stdin { width: 100%; min-height: 64px; max-height: 170px; resize: vertical; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); border-radius: 10px; color: var(--text); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; padding: 9px 12px; outline: none; transition: border-color var(--transition); }
     #stdin:focus { border-color: rgba(134, 217, 174, 0.45); }
-    .stdin-hint { font-size: 11px; color: var(--muted); }
-    .stdin-row.attention #stdin { border-color: rgba(255, 148, 148, 0.65); box-shadow: 0 0 0 3px rgba(255, 148, 148, 0.10); animation: shake 0.35s; }
+    .stdin-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .stdin-block.attention #stdin { border-color: rgba(255, 148, 148, 0.65); box-shadow: 0 0 0 3px rgba(255, 148, 148, 0.10); animation: shake 0.35s; }
+    .input-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tok { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-soft); color: var(--muted); }
+    .tok.good { color: var(--accent); border-color: rgba(134, 217, 174, 0.35); background: rgba(134, 217, 174, 0.08); }
+    .tok.bad { color: var(--danger); border-color: rgba(255, 148, 148, 0.45); background: rgba(255, 148, 148, 0.08); }
     @keyframes shake {
       10%, 90% { transform: translateX(-1px); }
       20%, 80% { transform: translateX(2px); }
@@ -96,10 +104,14 @@
           <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
         </div>
 
-        <div class="stdin-row" id="stdinRow">
-          <label for="stdin">stdin</label>
-          <input id="stdin" type="text" placeholder="type input here before running…">
-          <span class="stdin-hint">programs can’t pause for input</span>
+        <div class="stdin-block" id="stdinRow">
+          <div class="stdin-head">
+            <label for="stdin">stdin</label>
+            <span id="inputInfo" class="stdin-info">No input expected</span>
+          </div>
+          <textarea id="stdin" rows="3" spellcheck="false" placeholder="One value per line — spaces also work"></textarea>
+          <div id="inputPreview" class="input-preview" hidden></div>
+          <span class="stdin-hint">Programs can’t pause for input — fill this in before running.</span>
         </div>
 
         <div class="toolbar">
@@ -143,6 +155,8 @@
       const codeEl = document.getElementById('code');
       const stdinEl = document.getElementById('stdin');
       const stdinRow = document.getElementById('stdinRow');
+      const inputInfo = document.getElementById('inputInfo');
+      const inputPreview = document.getElementById('inputPreview');
       const outEl = document.getElementById('output');
       const metaEl = document.getElementById('meta');
       const statusEl = document.getElementById('status');
@@ -187,6 +201,101 @@
       let currentHint = '';
 
       const READS_INPUT = /\b(scanf|fscanf|getchar|getc|gets|fgets|getline)\s*\(/;
+
+      const INT_RE = /^[+-]?(?:\d+|0[xX][0-9a-fA-F]+)$/;
+      const FLOAT_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+      function typeFor(conv) {
+        if ('diuoxX'.indexOf(conv) >= 0) return 'int';
+        if ('fFeEgGaA'.indexOf(conv) >= 0) return 'float';
+        if (conv === 'c') return 'char';
+        if (conv === 's') return 'string';
+        return 'value';
+      }
+
+      function analyzeInput(src) {
+        const types = [];
+        let calls = 0;
+        const fmtRe = /\b(?:scanf|fscanf)\s*\(\s*"((?:[^"\\]|\\.)*)"/g;
+        let fmt;
+        while ((fmt = fmtRe.exec(src))) {
+          calls += 1;
+          const specRe = /%(\*?)(?:\d+)?(?:hh|h|ll|l|L|j|z|t)?([diuoxXfFeEgGaAcspn%])/g;
+          let spec;
+          while ((spec = specRe.exec(fmt[1]))) {
+            if (spec[1] === '*' || spec[2] === '%' || spec[2] === 'n') continue;
+            types.push(typeFor(spec[2]));
+          }
+        }
+        return {
+          types: types,
+          calls: calls,
+          lineBased: /\b(?:fgets|gets|getline|getchar|getc)\s*\(/.test(src)
+        };
+      }
+
+      function inputTokens(text) {
+        return text.trim() ? text.trim().split(/\s+/) : [];
+      }
+
+      function tokenFits(tok, type) {
+        if (type === 'int') return INT_RE.test(tok);
+        if (type === 'float') return FLOAT_RE.test(tok);
+        if (type === 'char') return tok.length >= 1;
+        return true;
+      }
+
+      function validateInput(text, types) {
+        const tokens = inputTokens(text);
+        if (!types.length) return { ok: true, tokens: tokens };
+        if (!tokens.length) return { ok: false, tokens: tokens, reason: 'empty' };
+        if (tokens.length < types.length) {
+          return { ok: false, tokens: tokens, reason: 'few', need: types.length - tokens.length };
+        }
+        for (let i = 0; i < types.length; i++) {
+          if (!tokenFits(tokens[i], types[i])) {
+            return { ok: false, tokens: tokens, reason: 'type', index: i, token: tokens[i], expected: types[i] };
+          }
+        }
+        return { ok: true, tokens: tokens };
+      }
+
+      function describeTypes(types) {
+        if (!types.length) return 'No input expected';
+        return types.length + (types.length === 1 ? ' value' : ' values') + ': ' + types.join(', ');
+      }
+
+      function renderInputPreview(types, validation) {
+        const tokens = validation ? validation.tokens : inputTokens(stdinEl.value);
+        if (!tokens.length) {
+          inputPreview.hidden = true;
+          inputPreview.textContent = '';
+          return;
+        }
+        inputPreview.hidden = false;
+        inputPreview.textContent = '';
+        tokens.forEach((tok, i) => {
+          const expect = types[i];
+          const ok = !expect || tokenFits(tok, expect);
+          const chip = document.createElement('span');
+          chip.className = 'tok ' + (ok ? 'good' : 'bad');
+          chip.textContent = ok || !expect ? tok : tok + ' (need ' + expect + ')';
+          inputPreview.appendChild(chip);
+        });
+      }
+
+      function updateInputInfo() {
+        const analysis = analyzeInput(codeEl.value);
+        const validation = validateInput(stdinEl.value, analysis.types);
+        let label = analysis.types.length
+          ? describeTypes(analysis.types)
+          : (analysis.lineBased ? 'Text input expected' : 'No input expected');
+        if (analysis.calls > 1) label += ' (' + analysis.calls + ' scanf calls)';
+        inputInfo.textContent = label;
+        inputInfo.classList.toggle('bad', !!analysis.types.length && !validation.ok);
+        inputInfo.classList.toggle('good', !!analysis.types.length && validation.ok && !!stdinEl.value.trim());
+        renderInputPreview(analysis.types, analysis.types.length ? validation : null);
+      }
 
       const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
       const textOf = (parts) => (parts || []).map((p) => p.text || '').join('');
@@ -267,6 +376,34 @@
         if (runBtn.disabled) return;
 
         const src = codeEl.value;
+        const analysis = analyzeInput(src);
+        const validation = validateInput(stdinEl.value, analysis.types);
+
+        if (analysis.types.length && !validation.ok) {
+          const hint = currentHint ? ' Hint: ' + currentHint + '.' : '';
+          let msg;
+          if (validation.reason === 'empty') {
+            msg = 'This program reads ' + analysis.types.length + (analysis.types.length === 1 ? ' value' : ' values') +
+              ' (' + analysis.types.join(', ') + ').' + hint + '\n\n' +
+              'The stdin box is empty. Type each value on its own line — spaces work too.';
+          } else if (validation.reason === 'few') {
+            msg = 'Expected ' + analysis.types.length + ' values but found ' + validation.tokens.length + '.' + hint + '\n\n' +
+              'Add ' + validation.need + ' more value' + (validation.need === 1 ? '' : 's') + ' — one per line.';
+          } else {
+            msg = 'Value #' + (validation.index + 1) + ' ("' + validation.token + '") is not a valid ' + validation.expected + '.' + hint + '\n\n' +
+              'This program reads: ' + analysis.types.join(', ') + '.\n' +
+              'Fix value #' + (validation.index + 1) + ' in the stdin box, then press Run again.';
+          }
+          setStatus('Input error', 'err');
+          metaEl.textContent = 'Fix the input';
+          outEl.textContent = msg;
+          updateInputInfo();
+          stdinRow.classList.add('attention');
+          stdinEl.focus();
+          setTimeout(() => stdinRow.classList.remove('attention'), 1400);
+          return;
+        }
+
         if (READS_INPUT.test(src) && !stdinEl.value.trim()) {
           const hint = currentHint ? ' (' + currentHint + ')' : '';
           setStatus('Needs input', 'err');
@@ -304,7 +441,9 @@
           });
 
           if (!res.ok) throw new Error('Compile request failed (' + res.status + ')');
-          const echo = READS_INPUT.test(src) ? stdinEl.value : '';
+          const echo = analysis.types.length || READS_INPUT.test(src)
+            ? stdinEl.value.trim().replace(/\s+/g, ' ')
+            : '';
           render(await res.json(), performance.now() - started, echo);
         } catch (e) {
           outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
@@ -324,11 +463,13 @@
         save(CODE_KEY, ex.code);
         save(STDIN_KEY, '');
         updateGutter();
+        updateInputInfo();
         setStatus('Ready', 'idle');
         metaEl.textContent = 'Nothing run yet';
         outEl.textContent = currentHint
-          ? 'This example reads input. Type it in the stdin box (' + currentHint + '), then press Run.'
+          ? 'This example reads input (' + currentHint + '). Type it in the stdin box — one value per line — then press Run.'
           : 'Write some code and hit Run.';
+        if (currentHint) setTimeout(() => stdinEl.focus(), 60);
       }
 
       // Restore last session
@@ -337,15 +478,18 @@
       stdinEl.value = load(STDIN_KEY) || '';
 
       updateGutter();
+      updateInputInfo();
 
       codeEl.addEventListener('input', () => {
         updateGutter();
         save(CODE_KEY, codeEl.value);
+        updateInputInfo();
       });
       codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; });
       stdinEl.addEventListener('input', () => {
         save(STDIN_KEY, stdinEl.value);
         stdinRow.classList.remove('attention');
+        updateInputInfo();
       });
 
       codeEl.addEventListener('keydown', (e) => {
@@ -366,7 +510,7 @@
       });
 
       stdinEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
           run();
         }
