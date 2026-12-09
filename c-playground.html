@@ -695,7 +695,8 @@
           next.el.focus();
           return;
         }
-        run();
+        // Last value: stay here. Run only when the user clicks Run / presses Ctrl+Enter.
+        entry.el.focus();
       }
 
       function composeFromFields() {
