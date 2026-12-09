@@ -277,6 +277,65 @@
 
   // Terabox card now links to a download page (terabox-download.html).
 
+  // Live discovery panel (random nature/space facts)
+  (function initLiveDiscovery() {
+    const panel = $('liveDiscovery');
+    const iconEl = $('liveIcon');
+    const metaEl = $('liveMeta');
+    const nameEl = $('liveName');
+    const line1El = $('liveLine1');
+    const line2El = $('liveLine2');
+    const wrap = panel ? panel.closest('.live-panel') : null;
+    if (!panel || !iconEl || !metaEl || !nameEl || !line1El || !line2El || !wrap) return;
+
+    const items = [
+      { meta: 'Space', icon: '??', name: 'Saturn', l1: 'A giant planet wrapped in icy rings.', l2: 'Its storms move faster than sound.' },
+      { meta: 'Space', icon: '??', name: 'Orion Nebula', l1: 'A glowing nursery where new stars are born.', l2: 'Light from it travels for 1,344 years.' },
+      { meta: 'Space', icon: '??', name: 'Comet', l1: 'A frozen traveler from the outer solar system.', l2: 'Its tail always points away from the Sun.' },
+      { meta: 'Animal', icon: '??', name: 'Elephant', l1: 'Gentle giant with a powerful memory.', l2: 'It can recognize itself in a mirror.' },
+      { meta: 'Animal', icon: '??', name: 'Wolf', l1: 'A smart pack hunter with strong bonds.', l2: 'Howls help the pack stay connected.' },
+      { meta: 'Bird', icon: '??', name: 'Eagle', l1: 'Sharp-eyed hunter of open skies.', l2: 'It can spot prey from far above.' },
+      { meta: 'Bird', icon: '??', name: 'Owl', l1: 'Silent flier of the night.', l2: 'Its head can turn an incredible range.' },
+      { meta: 'Plant', icon: '??', name: 'Sunflower', l1: 'Bright bloom that follows the light.', l2: 'Its seeds spiral in a golden pattern.' },
+      { meta: 'Plant', icon: '??', name: 'Cactus', l1: 'Desert survivor built to store water.', l2: 'Spines protect it from heat and animals.' },
+      { meta: 'Nature', icon: '??', name: 'Ocean Wave', l1: 'Wind and water dancing together.', l2: 'Waves shape coastlines over time.' },
+      { meta: 'Nature', icon: '??', name: 'Volcano', l1: 'Earth?s pressure turning into fire.', l2: 'It can create new land as lava cools.' },
+      { meta: 'Nature', icon: '??', name: 'Pine Forest', l1: 'A quiet green world of tall trees.', l2: 'Forests help clean the air we breathe.' },
+      { meta: 'Nature', icon: '??', name: 'Butterfly', l1: 'A tiny flyer with painted wings.', l2: 'It begins life as a crawling caterpillar.' }
+    ];
+
+    let last = -1;
+    function pick() {
+      if (items.length < 2) return 0;
+      let idx = Math.floor(Math.random() * items.length);
+      if (idx === last) idx = (idx + 1) % items.length;
+      last = idx;
+      return idx;
+    }
+
+    function render(idx, animate) {
+      const it = items[idx];
+      if (animate) {
+        wrap.classList.remove('is-swapping');
+        // reflow to restart animation
+        void wrap.offsetWidth;
+        wrap.classList.add('is-swapping');
+      }
+      iconEl.textContent = it.icon;
+      metaEl.textContent = it.meta;
+      nameEl.textContent = it.name;
+      line1El.textContent = it.l1;
+      line2El.textContent = it.l2;
+    }
+
+    render(pick(), true);
+
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      setInterval(() => render(pick(), true), 6500);
+    }
+  })();
+
   // Nav / views
   const navItems = Array.from(document.querySelectorAll('.nav-item[data-view]'));
   const viewSections = Array.from(document.querySelectorAll('[data-view-section]'));
