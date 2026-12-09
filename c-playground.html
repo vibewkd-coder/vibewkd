@@ -57,7 +57,6 @@
     #stdinTextWrap[hidden] { display: none; }
     .input-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
     .input-line[hidden] { display: none; }
-    .input-line::before { content: "›"; flex: 0 0 auto; font-family: var(--mono); font-size: 13px; color: var(--accent); opacity: 0.8; }
     .input-line.done .input-line-label { color: var(--muted); }
     .input-line.done .input-line-label::after { content: " ✓"; color: var(--accent); font-size: 11px; }
     .input-line.done input { color: var(--muted); }
@@ -1047,6 +1046,10 @@
         currentHint = ex.hint || '';
         textMode = false;
         fieldSignature = '';
+        visibleThrough = 0;
+        stdinSummaryText.textContent = '';
+        inputPreview.hidden = true;
+        inputPreview.textContent = '';
         save(CODE_KEY, ex.code);
         save(STDIN_KEY, '');
         updateGutter();
