@@ -1553,14 +1553,87 @@
           run();
           return;
         }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+        const val = codeEl.value;
+        const start = codeEl.selectionStart;
+        const end = codeEl.selectionEnd;
+        const next = val[start] || '';
+        const prev = val[start - 1] || '';
+        const selected = val.slice(start, end);
+
         if (e.key === 'Tab') {
           e.preventDefault();
-          const start = codeEl.selectionStart;
-          const end = codeEl.selectionEnd;
-          codeEl.value = codeEl.value.slice(0, start) + '  ' + codeEl.value.slice(end);
-          codeEl.selectionStart = codeEl.selectionEnd = start + 2;
-          updateGutter();
-          save(CODE_KEY, codeEl.value);
+          const insert = '  ';
+          if (selected && selected.includes('\n')) {
+            // indent selected block
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const block = val.slice(lineStart, end);
+            const out = block.split('\n').map(l => insert + l).join('\n');
+            codeEl.setSelectionRange(lineStart, end);
+            if (document.execCommand) document.execCommand('insertText', false, out);
+            else { codeEl.setRangeText(out, lineStart, end, 'select'); codeEl.dispatchEvent(new Event('input',{bubbles:true})); }
+            codeEl.setSelectionRange(lineStart, lineStart + out.length);
+          } else {
+            if (document.execCommand) document.execCommand('insertText', false, insert);
+            else { codeEl.setRangeText(insert, start, end, 'end'); codeEl.dispatchEvent(new Event('input',{bubbles:true})); }
+          }
+          return;
+        }
+
+        // Auto-close brackets/quotes
+        if (Object.prototype.hasOwnProperty.call(pairs, e.key)) {
+          const open = e.key;
+          const close = pairs[open];
+          // Skip over closing quote if already present
+          if ((open === '"' || open === "'") && start === end && next === open) {
+            e.preventDefault(); codeEl.setSelectionRange(start + 1, start + 1); return;
+          }
+          // Avoid auto-pairing quotes after letters/numbers (don't / it's)
+          if ((open === '"' || open === "'") && start === end && /[A-Za-z0-9_]/.test(prev)) return;
+
+          e.preventDefault();
+          const insert = open + selected + close;
+          if (document.execCommand) document.execCommand('insertText', false, insert);
+          else { codeEl.setRangeText(insert, start, end, 'select'); codeEl.dispatchEvent(new Event('input',{bubbles:true})); }
+          if (selected.length === 0) codeEl.setSelectionRange(start + 1, start + 1);
+          else codeEl.setSelectionRange(start + 1, start + 1 + selected.length);
+          return;
+        }
+
+        // Skip over existing closing bracket/quote
+        if ((e.key === ')' || e.key === ']' || e.key === '}') && start === end && next === e.key) {
+          e.preventDefault(); codeEl.setSelectionRange(start + 1, start + 1); return;
+        }
+        if ((e.key === '"' || e.key === "'") && start === end && next === e.key && prev !== '\\') {
+          e.preventDefault(); codeEl.setSelectionRange(start + 1, start + 1); return;
+        }
+
+        // Backspace removes empty pair
+        if (e.key === 'Backspace' && start === end && start > 0) {
+          const p = val[start - 1]; const n = val[start];
+          if (pairs[p] && pairs[p] === n) {
+            e.preventDefault();
+            codeEl.setSelectionRange(start - 1, start + 1);
+            if (document.execCommand) document.execCommand('delete', false);
+            else { codeEl.setRangeText('', start - 1, start + 1, 'start'); codeEl.dispatchEvent(new Event('input',{bubbles:true})); }
+            return;
+          }
+        }
+
+        // Enter inside {} [] () makes a new indented line
+        if (e.key === 'Enter' && start === end) {
+          if ((prev === '{' && next === '}') || (prev === '[' && next === ']') || (prev === '(' && next === ')')) {
+            e.preventDefault();
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const indent = (val.slice(lineStart, start).match(/^\s*/) || [''])[0];
+            const insert = '\n' + indent + '  ' + '\n' + indent;
+            if (document.execCommand) document.execCommand('insertText', false, insert);
+            else { codeEl.setRangeText(insert, start, end, 'end'); codeEl.dispatchEvent(new Event('input',{bubbles:true})); }
+            codeEl.setSelectionRange(start + 1 + indent.length + 2, start + 1 + indent.length + 2);
+            return;
+          }
         }
       });
 
