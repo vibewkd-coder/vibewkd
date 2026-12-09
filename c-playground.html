@@ -29,9 +29,15 @@
     .status[data-state="ok"] { color: var(--accent); border-color: rgba(134, 217, 174, 0.35); background: rgba(134, 217, 174, 0.08); }
     .status[data-state="err"] { color: var(--danger); border-color: rgba(255, 148, 148, 0.35); background: rgba(255, 148, 148, 0.08); }
 
-    .editor { display: flex; height: clamp(300px, 46vh, 540px); border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.28); }
-    .gutter { margin: 0; padding: 12px 8px; width: 46px; flex: 0 0 46px; overflow: hidden; text-align: right; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: #5c6673; background: rgba(0, 0, 0, 0.18); user-select: none; }
-    #code { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #e8eef6; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; }
+    .editor { position: relative; display: flex; height: clamp(300px, 46vh, 540px); border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.28); }
+    .editor.has-error { border-color: rgba(255, 107, 125, 0.45); box-shadow: 0 0 0 1px rgba(255, 107, 125, 0.18) inset; }
+    .gutter { margin: 0; padding: 12px 8px; width: 46px; flex: 0 0 46px; overflow: hidden; text-align: right; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: #5c6673; background: rgba(0, 0, 0, 0.18); user-select: none; position: relative; z-index: 2; }
+    .gutter .ln { display: block; padding: 0 4px; border-radius: 4px; }
+    .gutter .ln.err { color: #ff9aa7; background: rgba(255, 107, 125, 0.16); font-weight: 700; }
+    .code-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+    .code-highlight { position: absolute; left: 0; right: 0; top: 0; height: 0; background: rgba(255, 107, 125, 0.12); border-left: 3px solid rgba(255, 107, 125, 0.75); pointer-events: none; display: none; z-index: 1; }
+    .code-highlight.show { display: block; }
+    #code { position: relative; z-index: 2; width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #e8eef6; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; }
     #code::selection { background: rgba(134, 217, 174, 0.28); }
 
     .stdin-block { margin-top: 12px; }
@@ -165,9 +171,12 @@
           <span id="status" class="status" data-state="idle">Ready</span>
         </div>
 
-        <div class="editor">
+        <div id="editorBox" class="editor">
           <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
-          <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+          <div class="code-wrap">
+            <div id="codeHighlight" class="code-highlight" aria-hidden="true"></div>
+            <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+          </div>
         </div>
 
         <div class="stdin-block" id="stdinRow">
@@ -249,6 +258,10 @@
       const clearBtn = document.getElementById('clearBtn');
       const examplesEl = document.getElementById('examples');
       const gutter = document.getElementById('gutter');
+      const editorBox = document.getElementById('editorBox');
+      const codeHighlight = document.getElementById('codeHighlight');
+      let errorLine = 0;
+      let errorCol = 0;
 
       const CACHE_KEY = 'wkd_gcc_id';
       const CODE_KEY = 'wkd_c_code';
@@ -833,15 +846,76 @@
         statusEl.dataset.state = state;
       }
 
-      function updateGutter() {
-        const lines = codeEl.value.split('\n').length;
-        if (gutter.dataset.count === String(lines) && gutter.textContent) {
-          gutter.scrollTop = codeEl.scrollTop;
+      function codeMetrics() {
+        const cs = getComputedStyle(codeEl);
+        const lineH = parseFloat(cs.lineHeight) || 21;
+        const padTop = parseFloat(cs.paddingTop) || 0;
+        return { lineH, padTop };
+      }
+
+      function lineFromCompilerText(text) {
+        const clean = stripAnsi(String(text || ''));
+        // gcc/godbolt formats: <source>:5:3: error: ...  or /app/example.c:5:3:
+        const m = clean.match(/(?:<source>|example\.c|main\.c|\/app\/[^:\n]+):(\d+):(\d+)?/);
+        if (!m) return null;
+        return { line: parseInt(m[1], 10) || 0, col: parseInt(m[2] || '1', 10) || 1 };
+      }
+
+      function positionCodeHighlight() {
+        if (!errorLine) {
+          codeHighlight.classList.remove('show');
+          codeHighlight.style.height = '0px';
           return;
         }
+        const { lineH, padTop } = codeMetrics();
+        const top = padTop + (errorLine - 1) * lineH - codeEl.scrollTop;
+        codeHighlight.style.top = top + 'px';
+        codeHighlight.style.height = lineH + 'px';
+        codeHighlight.classList.toggle('show', top + lineH > 0 && top < codeEl.clientHeight);
+      }
+
+      function clearErrorHighlight() {
+        errorLine = 0;
+        errorCol = 0;
+        editorBox.classList.remove('has-error');
+        positionCodeHighlight();
+        updateGutter();
+      }
+
+      function showErrorHighlight(line, col) {
+        const total = codeEl.value.split('\n').length;
+        errorLine = Math.max(1, Math.min(line, total));
+        errorCol = Math.max(1, col || 1);
+        editorBox.classList.add('has-error');
+        updateGutter();
+        positionCodeHighlight();
+        const { lineH, padTop } = codeMetrics();
+        const targetTop = padTop + (errorLine - 1) * lineH;
+        const viewTop = codeEl.scrollTop;
+        const viewBottom = viewTop + codeEl.clientHeight;
+        if (targetTop < viewTop + lineH || targetTop + lineH > viewBottom - lineH) {
+          codeEl.scrollTop = Math.max(0, targetTop - codeEl.clientHeight / 3);
+          gutter.scrollTop = codeEl.scrollTop;
+          positionCodeHighlight();
+        }
+        // place caret at error line/col so user sees exact point
+        const lines = codeEl.value.split('\n');
+        let idx = 0;
+        for (let i = 0; i < errorLine - 1 && i < lines.length; i++) idx += lines[i].length + 1;
+        idx += Math.min(errorCol - 1, (lines[errorLine - 1] || '').length);
+        try { codeEl.focus({ preventScroll: true }); codeEl.setSelectionRange(idx, idx); } catch (e) {}
+      }
+
+      function updateGutter() {
+        const lines = codeEl.value.split('\n').length;
         gutter.dataset.count = String(lines);
-        gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+        gutter.innerHTML = Array.from({ length: lines }, (_, i) => {
+          const n = i + 1;
+          const cls = (n === errorLine) ? 'ln err' : 'ln';
+          return '<span class="' + cls + '">' + n + '</span>';
+        }).join('');
         gutter.scrollTop = codeEl.scrollTop;
+        positionCodeHighlight();
       }
 
       async function pickCompiler() {
@@ -910,14 +984,23 @@
       function render(data, ms, echo) {
         const html = [];
         const diag = stripAnsi(textOf(data.stderr)).trim();
-        if (diag) html.push('<span class="diag">' + esc(diag) + '</span>');
-
         const exec = data.execResult;
+
+        // Find and highlight the first source error line (compiler/runtime).
+        const loc = lineFromCompilerText(diag) || (!exec ? null : lineFromCompilerText(textOf(exec.stderr)));
+        if (loc && loc.line) showErrorHighlight(loc.line, loc.col);
+        else clearErrorHighlight();
+
+        if (diag) {
+          const locNote = loc ? '<div style="margin-bottom:8px;color:#ff9aa7;font-weight:700;">Error at line ' + loc.line + (loc.col ? ', col ' + loc.col : '') + ' ? highlighted in editor.</div>' : '';
+          html.push(locNote + '<span class="diag">' + esc(diag) + '</span>');
+        }
+
         if (!exec) {
-          html.push('— compilation failed');
+          html.push('? compilation failed');
           outEl.innerHTML = html.join('\n\n');
           setStatus('Compile error', 'err');
-          metaEl.textContent = 'No program was run';
+          metaEl.textContent = loc ? ('Fix line ' + loc.line + ' then run again') : 'No program was run';
           return;
         }
 
@@ -955,91 +1038,127 @@
       async function run() {
         if (runBtn.disabled) return;
 
+        clearErrorHighlight();
+
         const src = codeEl.value;
         const analysis = analyzeInput(src);
         const validation = validateInput(stdinEl.value, analysis);
 
+        // 1) Compile first. If there are errors, highlight the exact line and stop.
+        let id;
+        try {
+          id = await pickCompiler();
+        } catch (e) {
+          setStatus('Error', 'err');
+          metaEl.textContent = 'Compiler service unavailable';
+          outEl.textContent = e.message + '\n\nCheck your internet connection and try again.';
+          return;
+        }
+
+        runBtn.disabled = true;
+        setStatus('Compiling...', 'run');
+        metaEl.textContent = 'Checking code for errors...';
+        outEl.textContent = 'Compiling...';
+
+        let compileData;
+        try {
+          const res = await fetch('https://godbolt.org/api/compiler/' + encodeURIComponent(id) + '/compile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              source: codeEl.value,
+              options: {
+                userArguments: '-std=c11 -Wall -Wextra -O2 -fdiagnostics-color=always',
+                compilerOptions: { skipAsm: true },
+                filters: { execute: false },
+                executeParameters: { stdin: '', args: [] }
+              }
+            })
+          });
+          if (!res.ok) throw new Error('Compiler service unavailable (' + res.status + ')');
+          compileData = await res.json();
+        } catch (e) {
+          compilerId = null;
+          setStatus('Error', 'err');
+          metaEl.textContent = 'Request failed';
+          outEl.textContent = e.message + '\n\nCheck your internet connection and try again.';
+          runBtn.disabled = false;
+          return;
+        }
+
+        const compileDiag = stripAnsi(textOf(compileData.stderr)).trim();
+        const compileFailed = compileData.code !== 0 || /\berror\b/i.test(compileDiag);
+        if (compileFailed) {
+          render({ stderr: compileData.stderr || [], execResult: null }, 0, null);
+          runBtn.disabled = false;
+          return; // do NOT ask for input / do NOT run
+        }
+
+        // 2) Code compiles. Now require valid stdin before running.
         if (analysis.count && !validation.ok) {
           const hint = currentHint ? ' Hint: ' + currentHint + '.' : '';
           let msg;
           if (validation.reason === 'empty') {
-            msg = 'This program reads ' + analysis.count + (analysis.count === 1 ? ' value' : ' values') +
+            msg = 'Code compiled OK, but this program needs input before it can run.\n\n' +
+              'It reads ' + analysis.count + (analysis.count === 1 ? ' value' : ' values') +
               ' (' + fieldList(analysis.fields) + ').' + hint + '\n\n' +
-              'No values were entered yet. Fill in the input fields above, then press Run again.';
+              'Fill in the input fields above, then press Run again.';
           } else if (validation.reason === 'few') {
-            msg = 'Expected ' + analysis.count + ' values but found ' + validation.tokens.length + '.' + hint + '\n\n' +
-              'Expected: ' + fieldList(analysis.fields) + '.\n' +
-              'Fill in ' + validation.need + ' more value' + (validation.need === 1 ? '' : 's') + ' above, then press Run again.';
+            msg = 'Code compiled OK, but input is incomplete.\n\nExpected ' + analysis.count + ' values but found ' + validation.tokens.length + '.' +
+              hint + '\n\nMissing: ' + fieldList(analysis.fields.slice(validation.tokens.length)) + '.';
           } else {
-            const field = validation.field;
-            const name = field && field.name ? ' for ' + field.name : '';
-            const num = (field ? field.slot : 0) + 1;
-            msg = 'Value #' + num + ' ("' + validation.token + '")' + name +
-              ' is not a valid ' + validation.expected + '.' + hint + '\n\n' +
-              'This program reads: ' + fieldList(analysis.fields) + '.\n' +
-              'Fix the field for value #' + num + ', then press Run again.';
+            const f = validation.field ? (validation.field.name || 'value') : 'a value';
+            const expect = TYPE_LABEL[(validation.field && validation.field.type) || 'value'] || 'value';
+            const got = validation.tokens[validation.badIndex] || '';
+            msg = 'Code compiled OK, but an input value is wrong.\n\n' + f + ' should be a ' + expect + ', but got "' + got + '".\n\nFix that field and run again.';
           }
-          setStatus('Input error', 'err');
-          metaEl.textContent = 'Fix the input';
+          setStatus('Input needed', 'err');
+          metaEl.textContent = 'Code compiled - fix input, then run';
           outEl.textContent = msg;
-          updateInputInfo();
-          stdinRow.classList.add('attention');
+          inputInfo.classList.add('bad');
+          stdinRow.classList.remove('collapsed');
+          const bad = validation.field ? fieldInputs[validation.field.slot] : null;
+          if (bad) bad.classList.add('bad');
           focusInput();
-          setTimeout(() => stdinRow.classList.remove('attention'), 1400);
+          runBtn.disabled = false;
           return;
         }
 
-        if (READS_INPUT.test(src) && !stdinEl.value.trim()) {
-          const hint = currentHint ? ' (' + currentHint + ')' : '';
-          setStatus('Needs input', 'err');
-          metaEl.textContent = 'Waiting for input';
-          outEl.textContent =
-            'This program reads input, but no values were given' + hint + '.\n\n' +
-            'Fill in the input fields above, then press Run again.';
-          stdinRow.classList.add('attention');
-          focusInput();
-          setTimeout(() => stdinRow.classList.remove('attention'), 1400);
-          return;
-        }
-
-        updateInputInfo(true);
-
-        runBtn.disabled = true;
-        setStatus('Running…', 'busy');
-        metaEl.textContent = 'Sending to GCC…';
-        outEl.textContent = '';
-
-        const started = performance.now();
+        // 3) Compile OK + input OK (or not needed): run.
+        const echo = (analysis.count || READS_INPUT.test(src))
+          ? { analysis: analysis, tokens: inputTokens(stdinEl.value) }
+          : null;
         const stdinUsed = stdinEl.value;
         const inputWasUsed = !!analysis.count || analysis.lineBased || READS_INPUT.test(src);
-        try {
-          const id = await pickCompiler();
-          const payload = {
-            source: codeEl.value,
-            options: {
-              userArguments: '',
-              filters: { execute: true },
-              executeParameters: { args: [], stdin: stdinEl.value }
-            }
-          };
+        const started = performance.now();
 
+        setStatus('Running...', 'run');
+        metaEl.textContent = 'Running...';
+        outEl.textContent = 'Running...';
+
+        try {
           const res = await fetch('https://godbolt.org/api/compiler/' + encodeURIComponent(id) + '/compile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+              source: codeEl.value,
+              options: {
+                userArguments: '-std=c11 -Wall -Wextra -O2 -fdiagnostics-color=always',
+                compilerOptions: { skipAsm: true },
+                filters: { execute: true },
+                executeParameters: { args: [], stdin: stdinEl.value }
+              }
+            })
           });
-
-          if (!res.ok) throw new Error('Compile request failed (' + res.status + ')');
-          const echo = analysis.count || READS_INPUT.test(src)
-            ? { analysis: analysis, tokens: inputTokens(stdinEl.value) }
-            : null;
+          if (!res.ok) throw new Error('Compile/run request failed (' + res.status + ')');
           const data = await res.json();
           render(data, performance.now() - started, echo);
           // A completed run consumes the values, so the next Run starts fresh.
-          // Keep them if compilation failed or the user already typed new values.
+          // Keep them if the user already typed new values.
           if (inputWasUsed && data.execResult && stdinEl.value === stdinUsed) resetInputValues();
         } catch (e) {
-          outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
+          compilerId = null;
+          outEl.textContent = 'Error: ' + e.message + '\n\nCheck your connection and try again.';
           setStatus('Error', 'err');
           metaEl.textContent = 'Request failed';
         } finally {
@@ -1080,11 +1199,12 @@
       updateInputInfo();
 
       codeEl.addEventListener('input', () => {
+        if (errorLine) clearErrorHighlight();
         updateGutter();
         save(CODE_KEY, codeEl.value);
         updateInputInfo();
       });
-      codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; });
+      codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; positionCodeHighlight(); });
       stdinEl.addEventListener('input', () => {
         save(STDIN_KEY, stdinEl.value);
         stdinRow.classList.remove('attention');
