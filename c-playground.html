@@ -433,7 +433,7 @@
       }
 
       const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
-      const textOf = (parts) => (parts || []).map((p) => p.text || '').join('');
+      const textOf = (parts) => (parts || []).map((p) => p.text || '').join('\n');
       const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
