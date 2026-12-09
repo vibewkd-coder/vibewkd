@@ -923,25 +923,51 @@
         return out;
       }
 
+      function extractMissingToken(msg) {
+        const s = String(msg || '');
+        // gcc: expected ';' before 'printf' / expected ')' before '{'
+        let m = s.match(/expected\s+['\u2018\u2019]([^'\u2018\u2019]+)['\u2018\u2019]/i);
+        if (m) return m[1];
+        m = s.match(/expected\s+([;{}()\[\],])/i);
+        if (m) return m[1];
+        // missing terminating " character / missing terminating ' character
+        m = s.match(/missing terminating ([\"'])/i);
+        if (m) return m[1] + ' (closing quote)';
+        if (/missing terminating/.test(s)) return 'closing quote';
+        // stray/unknown symbol
+        m = s.match(/stray\s+['\u2018\u2019]?([^'\u2018\u2019\s]+)['\u2018\u2019]?/i);
+        if (m) return m[1];
+        return '';
+      }
+
       function friendlyHint(diags, raw) {
         const first = (diags.find(d => d.sev === 'error') || diags[0] || {}).msg || '';
         const primary = first.toLowerCase();
         const all = (first + '\n' + stripAnsi(String(raw || ''))).toLowerCase();
+        const miss = extractMissingToken(first);
+
         // Prefer the primary (first) error for the hint.
-        if (/expected .*before|expected\s*';'|expected\s*;/.test(primary) || (primary.includes('expected') && primary.includes(';'))) {
-          return "Check the line just above the highlighted line ? it is often missing a semicolon <code>;</code> or has a small syntax typo.";
+        if (/expected .*before|expected\s*';'|expected\s*;|expected\s+['\u2018\u2019]/.test(primary)) {
+          if (miss) return "Missing syntax: <code>" + esc(miss) + "</code>. Add <code>" + esc(miss) + "</code> near the highlighted line (often at the end of the previous line).";
+          return "A symbol/keyword is missing near the highlighted line (common: <code>;</code>, <code>)</code>, <code>}</code>). Check the line just above.";
+        }
+        if (/missing terminating/.test(primary)) {
+          return "Missing syntax: <code>" + esc(miss || 'closing quote') + "</code>. Close the string/char literal.";
         }
         if (/undeclared|was not declared/.test(primary)) return "That name isn't declared yet. Check spelling, or declare the variable / add the right <code>#include</code>.";
         if (/implicit declaration of function/.test(primary)) return "A function is used before C knows it. Add its header (e.g. <code>#include &lt;stdio.h&gt;</code>) or declare it above.";
         if (/no such file or directory/.test(primary)) return "A header/file name is wrong or missing. Check the <code>#include</code> name.";
-        if (/expected declaration|expected identifier|expected '\}'|expected '\{'/.test(primary)) return "There's a syntax/brace issue nearby. Check missing <code>{ }</code>, parentheses, or commas.";
+        if (/expected declaration|expected identifier|expected '\}'|expected '\{'/.test(primary)) {
+          if (miss) return "Missing syntax: <code>" + esc(miss) + "</code>. Add it near the highlighted line.";
+          return "There's a syntax/brace issue nearby. Check missing <code>{ }</code>, <code>( )</code>, or commas.";
+        }
         if (/format .* expects|format specifies|expects argument of type/.test(primary)) return "The printf/scanf format doesn't match the variable type. Check <code>%d</code>/<code>%f</code>/<code>%s</code> and the variable.";
         if (/conflicting types|incompatible|conversion/.test(primary)) return "Types don't match. Check the variable type and the value/format you're using.";
         // Fallbacks from full output
         if (/division by zero/.test(all)) return "You're dividing by zero. Check the denominator value.";
         if (/segmentation fault|core dumped/.test(all)) return "The program crashed (bad memory access). Check array bounds, pointers, and scanf <code>&amp;</code>.";
         if (/undefined reference/.test(all)) return "A function was declared/called but not found. Check the function name or missing library.";
-        return '';
+        return miss ? "Missing syntax: <code>" + esc(miss) + "</code>." : '';
       }
 
       function renderDiagCards(diags) {
@@ -1146,7 +1172,9 @@
         else clearErrorHighlight();
 
         if (!exec) {
-          const mainMsg = (diags.find(d => d.sev === 'error') || diags[0] || {}).msg || 'Your code could not be compiled.';
+          const first = (diags.find(d => d.sev === 'error') || diags[0] || {});
+          const mainMsg = first.msg || 'Your code could not be compiled.';
+          const miss = extractMissingToken(mainMsg);
           const tip = friendlyHint(diags, diag);
           html.push(
             '<div class="out-banner err">' +
@@ -1154,6 +1182,7 @@
               (loc && loc.line ? '<span class="out-loc">Line ' + loc.line + (loc.col ? ', Col ' + loc.col : '') + '</span>' : '<span class="out-loc">Fix the code and run again</span>') +
             '</div>' +
             '<div class="out-main"><strong>Problem:</strong> ' + esc(mainMsg) + '</div>' +
+            (miss ? '<div class="out-tip"><b>Missing syntax:</b> <code>' + esc(miss) + '</code></div>' : '') +
             (tip ? '<div class="out-tip"><b>Tip:</b> ' + tip + '</div>' : '') +
             (loc && loc.line ? '<div class="out-actions"><button type="button" class="jump-btn" id="jumpErrBtn">Jump to line ' + loc.line + '</button></div>' : '') +
             renderDiagCards(diags) +
