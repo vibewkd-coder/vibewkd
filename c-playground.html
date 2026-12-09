@@ -1193,7 +1193,8 @@
           }
           if (!mainMsg) mainMsg = 'Your code could not be compiled.';
           const miss = extractMissingToken(mainMsg);
-          const tip = friendlyHint(diags.length ? diags : [{ sev:'error', msg: mainMsg, line: (loc&&loc.line)||0, col:(loc&&loc.col)||0 }], diag);
+          const primaryDiag = diags.length ? [ (diags.find(d => d.sev === 'error') || diags[0]) ] : [{ sev:'error', msg: mainMsg, line: (loc&&loc.line)||0, col:(loc&&loc.col)||0 }];
+          const tip = friendlyHint(primaryDiag, mainMsg);
           const showTip = tip && !(miss && tip.toLowerCase().includes('missing syntax'));
           html.push(
             '<div class="out-banner err">' +
@@ -1204,9 +1205,7 @@
             (miss ? '<div class="out-tip"><b>Missing syntax:</b> <code>' + esc(miss) + '</code> <span class="out-dim">? add this near the highlighted line.</span></div>' : '') +
             (showTip ? '<div class="out-tip"><b>Tip:</b> ' + tip + '</div>' : '') +
             (!miss && !showTip && loc && loc.line ? '<div class="out-tip"><b>Tip:</b> Check the highlighted line and the line just above it for a syntax mistake.</div>' : '') +
-            (loc && loc.line ? '<div class="out-actions"><button type="button" class="jump-btn" id="jumpErrBtn">Jump to line ' + loc.line + '</button></div>' : '') +
-            renderDiagCards(diags) +
-            (diag ? '<details class="raw-details"><summary>Full compiler message</summary><pre>' + esc(diag) + '</pre></details>' : '')
+            (loc && loc.line ? '<div class="out-actions"><button type="button" class="jump-btn" id="jumpErrBtn">Jump to line ' + loc.line + '</button></div>' : '')
           );
           outEl.innerHTML = html.join('');
           const jump = document.getElementById('jumpErrBtn');
@@ -1216,16 +1215,14 @@
           return;
         }
 
-        // Warnings (compiled, but useful to see)
+        // Warnings (compiled, but useful to see) ? show only the first one.
         if (diags.length) {
-          const warns = diags.filter(d => d.sev === 'warning');
-          const notes = diags.filter(d => d.sev !== 'warning');
-          const label = warns.length ? 'WARNINGS' : 'NOTES';
+          const first = diags.find(d => d.sev === 'warning') || diags[0];
+          const label = first.sev === 'warning' ? 'WARNING' : 'NOTE';
           html.push(
-            '<div class="out-banner warn"><span class="out-badge warn">' + label + '</span><span class="out-loc">Code compiled, but check this</span></div>' +
-            renderDiagCards(diags)
+            '<div class="out-banner warn"><span class="out-badge warn">' + label + '</span><span class="out-loc">' + (first.line ? 'Line ' + first.line + (first.col ? ', Col ' + first.col : '') : 'Code compiled, but check this') + '</span></div>' +
+            '<div class="out-main" style="color:#ffeec7"><strong style="color:#ffd28a">Issue:</strong> ' + esc(first.msg || 'Check compiler message.') + '</div>'
           );
-          if (notes.length || warns.length) html.push('<details class="raw-details"><summary>Full compiler message</summary><pre>' + esc(diag) + '</pre></details>');
         }
 
         const out = stripAnsi(textOf(exec.stdout));
