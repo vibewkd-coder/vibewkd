@@ -209,6 +209,17 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
         }
       }
       paint(_crispMode);
+      function setVisible(open) {
+        if (btn) btn.classList.toggle("is-visible", open);
+        if (resetBtn) resetBtn.classList.toggle("is-visible", open);
+      }
+      function sync() {
+        var open = false;
+        try {
+          open = !!(window.$crisp && typeof $crisp.is === "function" && $crisp.is("chat:opened"));
+        } catch (e) {}
+        setVisible(open);
+      }
       if (btn) {
         btn.addEventListener("click", function () {
           _crispMode = _crispMode === "dark" ? "light" : "dark";
@@ -221,22 +232,15 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
         resetBtn.addEventListener("click", function () {
           if (window.confirm("Clear this conversation and start a new one?")) {
             $crisp.push(["do", "session:reset"]);
+            setVisible(false);
+            setTimeout(sync, 600);
+            setTimeout(sync, 1400);
           }
         });
       }
-      function show() {
-        if (btn) btn.classList.add("is-visible");
-        if (resetBtn) resetBtn.classList.add("is-visible");
-      }
-      function hide() {
-        if (btn) btn.classList.remove("is-visible");
-        if (resetBtn) resetBtn.classList.remove("is-visible");
-      }
-      $crisp.push(["on", "chat:opened", show]);
-      $crisp.push(["on", "chat:closed", hide]);
-      window.CRISP_READY_TRIGGER = function () {
-        try { if (window.$crisp && $crisp.is && $crisp.is("chat:opened")) { show(); } } catch (e) {}
-      };
+      $crisp.push(["on", "chat:opened", function () { setVisible(true); }]);
+      $crisp.push(["on", "chat:closed", function () { setVisible(false); }]);
+      window.CRISP_READY_TRIGGER = function () { sync(); };
     })();
   </script>
 </body>
