@@ -1338,39 +1338,184 @@
       }
 
       const SUGGESTIONS = [
-        { label:'printf', insert:'printf("', tail:'");', kind:'fn', detail:'print formatted output' },
-        { label:'scanf', insert:'scanf("', tail:'", &);', kind:'fn', detail:'read input (cursor in format)' },
+        // Common snippets / starters
+        { label:'main', insert:'int main(void) {\n    ', tail:'\n    return 0;\n}', kind:'snip', detail:'main function' },
+        { label:'printf', insert:'printf("', tail:'\\n");', kind:'fn', detail:'print formatted output' },
+        { label:'scanf', insert:'scanf("', tail:'", &);', kind:'fn', detail:'read formatted input' },
         { label:'puts', insert:'puts("', tail:'");', kind:'fn', detail:'print string + newline' },
         { label:'putchar', insert:'putchar(', tail:');', kind:'fn', detail:'print one character' },
-        { label:'fgets', insert:'fgets(', tail:', sizeof(buf), stdin);', kind:'fn', detail:'read a line' },
-        { label:'strlen', insert:'strlen(', tail:')', kind:'fn', detail:'string length' },
-        { label:'strcmp', insert:'strcmp(', tail:')', kind:'fn', detail:'compare strings' },
-        { label:'strcpy', insert:'strcpy(', tail:')', kind:'fn', detail:'copy string' },
-        { label:'malloc', insert:'malloc(', tail:')', kind:'fn', detail:'allocate memory' },
-        { label:'free', insert:'free(', tail:');', kind:'fn', detail:'free memory' },
+        { label:'getchar', insert:'getchar()', tail:'', kind:'fn', detail:'read one character' },
         { label:'return', insert:'return ', tail:';', kind:'kw', detail:'return from function' },
-        { label:'include', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'common header' },
-        { label:'main', insert:'int main(void) {\n    ', tail:'\n    return 0;\n}', kind:'snip', detail:'main function' },
-        { label:'if', insert:'if (', tail:') {\n    \n}', kind:'kw', detail:'if block' },
+
+        // Preprocessor / headers
+        { label:'#include', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'include header' },
+        { label:'include', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'include header' },
+        { label:'stdio', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'standard I/O header' },
+        { label:'stdio.h', insert:'#include <stdio.h>', tail:'', kind:'pre', detail:'standard I/O header' },
+        { label:'stdlib', insert:'#include <stdlib.h>', tail:'', kind:'pre', detail:'stdlib header' },
+        { label:'string', insert:'#include <string.h>', tail:'', kind:'pre', detail:'string header' },
+        { label:'math', insert:'#include <math.h>', tail:'', kind:'pre', detail:'math header' },
+        { label:'ctype', insert:'#include <ctype.h>', tail:'', kind:'pre', detail:'ctype header' },
+        { label:'timehdr', insert:'#include <time.h>', tail:'', kind:'pre', detail:'time header' },
+        { label:'stdlib.h', insert:'#include <stdlib.h>', tail:'', kind:'pre', detail:'malloc, free, rand, exit, atoi...' },
+        { label:'string.h', insert:'#include <string.h>', tail:'', kind:'pre', detail:'strlen, strcpy, strcmp, strcat...' },
+        { label:'math.h', insert:'#include <math.h>', tail:'', kind:'pre', detail:'sqrt, pow, sin, cos, ceil, floor...' },
+        { label:'ctype.h', insert:'#include <ctype.h>', tail:'', kind:'pre', detail:'isalpha, isdigit, toupper...' },
+        { label:'time.h', insert:'#include <time.h>', tail:'', kind:'pre', detail:'time, clock' },
+        { label:'stdbool.h', insert:'#include <stdbool.h>', tail:'', kind:'pre', detail:'bool, true, false' },
+        { label:'limits.h', insert:'#include <limits.h>', tail:'', kind:'pre', detail:'INT_MAX, INT_MIN...' },
+        { label:'float.h', insert:'#include <float.h>', tail:'', kind:'pre', detail:'float limits' },
+        { label:'assert.h', insert:'#include <assert.h>', tail:'', kind:'pre', detail:'assert()' },
+        { label:'stdint.h', insert:'#include <stdint.h>', tail:'', kind:'pre', detail:'int32_t, uint64_t...' },
+        { label:'stddef.h', insert:'#include <stddef.h>', tail:'', kind:'pre', detail:'size_t, NULL, offsetof' },
+        { label:'errno.h', insert:'#include <errno.h>', tail:'', kind:'pre', detail:'errno error codes' },
+        { label:'#define', insert:'#define ', tail:'', kind:'pre', detail:'macro/constant' },
+        { label:'define', insert:'#define ', tail:'', kind:'pre', detail:'macro/constant' },
+        { label:'#ifdef', insert:'#ifdef ', tail:'\n\n#endif', kind:'pre', detail:'conditional compile' },
+        { label:'#ifndef', insert:'#ifndef ', tail:'\n\n#endif', kind:'pre', detail:'header guard / conditional compile' },
+        { label:'#endif', insert:'#endif', tail:'', kind:'pre', detail:'end conditional' },
+
+        // stdio.h
+        { label:'fprintf', insert:'fprintf(', tail:');', kind:'fn', detail:'formatted output to file/stream' },
+        { label:'sprintf', insert:'sprintf(', tail:');', kind:'fn', detail:'formatted output to string' },
+        { label:'snprintf', insert:'snprintf(', tail:');', kind:'fn', detail:'safe formatted output to string' },
+        { label:'sscanf', insert:'sscanf(', tail:');', kind:'fn', detail:'parse formatted string' },
+        { label:'fscanf', insert:'fscanf(', tail:');', kind:'fn', detail:'read formatted data from file' },
+        { label:'fopen', insert:'fopen("', tail:'", "r");', kind:'fn', detail:'open file' },
+        { label:'fclose', insert:'fclose(', tail:');', kind:'fn', detail:'close file' },
+        { label:'fgets', insert:'fgets(', tail:', sizeof(buf), stdin);', kind:'fn', detail:'read a line from stream' },
+        { label:'fputs', insert:'fputs(', tail:', stdout);', kind:'fn', detail:'write string to stream' },
+        { label:'fgetc', insert:'fgetc(', tail:')', kind:'fn', detail:'read char from file' },
+        { label:'fputc', insert:'fputc(', tail:')', kind:'fn', detail:'write char to file' },
+        { label:'getc', insert:'getc(', tail:')', kind:'fn', detail:'get char from stream' },
+        { label:'putc', insert:'putc(', tail:')', kind:'fn', detail:'put char to stream' },
+        { label:'fread', insert:'fread(', tail:');', kind:'fn', detail:'read block from file' },
+        { label:'fwrite', insert:'fwrite(', tail:');', kind:'fn', detail:'write block to file' },
+        { label:'feof', insert:'feof(', tail:')', kind:'fn', detail:'end-of-file check' },
+        { label:'rewind', insert:'rewind(', tail:');', kind:'fn', detail:'reset file position' },
+        { label:'remove', insert:'remove("', tail:'");', kind:'fn', detail:'delete file' },
+        { label:'rename', insert:'rename("', tail:'", "newname");', kind:'fn', detail:'rename file' },
+        { label:'perror', insert:'perror("', tail:'");', kind:'fn', detail:'print error message' },
+
+        // stdlib.h
+        { label:'malloc', insert:'malloc(', tail:')', kind:'fn', detail:'allocate memory' },
+        { label:'calloc', insert:'calloc(', tail:')', kind:'fn', detail:'allocate zeroed memory' },
+        { label:'realloc', insert:'realloc(', tail:')', kind:'fn', detail:'resize allocated memory' },
+        { label:'free', insert:'free(', tail:');', kind:'fn', detail:'free memory' },
+        { label:'exit', insert:'exit(', tail:');', kind:'fn', detail:'exit program' },
+        { label:'abort', insert:'abort();', tail:'', kind:'fn', detail:'abort program' },
+        { label:'system', insert:'system("', tail:'");', kind:'fn', detail:'run shell command' },
+        { label:'abs', insert:'abs(', tail:')', kind:'fn', detail:'absolute value (int)' },
+        { label:'labs', insert:'labs(', tail:')', kind:'fn', detail:'absolute value (long)' },
+        { label:'atoi', insert:'atoi(', tail:')', kind:'fn', detail:'string to int' },
+        { label:'atof', insert:'atof(', tail:')', kind:'fn', detail:'string to double' },
+        { label:'atol', insert:'atol(', tail:')', kind:'fn', detail:'string to long' },
+        { label:'strtol', insert:'strtol(', tail:')', kind:'fn', detail:'string to long (with endptr)' },
+        { label:'strtod', insert:'strtod(', tail:')', kind:'fn', detail:'string to double' },
+        { label:'rand', insert:'rand()', tail:'', kind:'fn', detail:'random number' },
+        { label:'srand', insert:'srand(time(NULL));', tail:'', kind:'fn', detail:'seed random generator' },
+        { label:'qsort', insert:'qsort(', tail:');', kind:'fn', detail:'sort array' },
+        { label:'bsearch', insert:'bsearch(', tail:');', kind:'fn', detail:'binary search array' },
+
+        // string.h
+        { label:'strlen', insert:'strlen(', tail:')', kind:'fn', detail:'string length' },
+        { label:'strcpy', insert:'strcpy(', tail:')', kind:'fn', detail:'copy string' },
+        { label:'strncpy', insert:'strncpy(', tail:')', kind:'fn', detail:'copy n chars' },
+        { label:'strcat', insert:'strcat(', tail:')', kind:'fn', detail:'concatenate strings' },
+        { label:'strncat', insert:'strncat(', tail:')', kind:'fn', detail:'concatenate n chars' },
+        { label:'strcmp', insert:'strcmp(', tail:')', kind:'fn', detail:'compare strings' },
+        { label:'strncmp', insert:'strncmp(', tail:')', kind:'fn', detail:'compare n chars' },
+        { label:'strchr', insert:'strchr(', tail:')', kind:'fn', detail:'find char in string' },
+        { label:'strrchr', insert:'strrchr(', tail:')', kind:'fn', detail:'find last char in string' },
+        { label:'strstr', insert:'strstr(', tail:')', kind:'fn', detail:'find substring' },
+        { label:'strtok', insert:'strtok(', tail:')', kind:'fn', detail:'split/tokenize string' },
+        { label:'memcpy', insert:'memcpy(', tail:')', kind:'fn', detail:'copy memory block' },
+        { label:'memmove', insert:'memmove(', tail:')', kind:'fn', detail:'move memory block' },
+        { label:'memset', insert:'memset(', tail:')', kind:'fn', detail:'fill memory' },
+        { label:'memcmp', insert:'memcmp(', tail:')', kind:'fn', detail:'compare memory' },
+
+        // math.h
+        { label:'sqrt', insert:'sqrt(', tail:')', kind:'fn', detail:'square root' },
+        { label:'pow', insert:'pow(', tail:')', kind:'fn', detail:'power x^y' },
+        { label:'fabs', insert:'fabs(', tail:')', kind:'fn', detail:'absolute value (double)' },
+        { label:'ceil', insert:'ceil(', tail:')', kind:'fn', detail:'round up' },
+        { label:'floor', insert:'floor(', tail:')', kind:'fn', detail:'round down' },
+        { label:'round', insert:'round(', tail:')', kind:'fn', detail:'round nearest' },
+        { label:'fmod', insert:'fmod(', tail:')', kind:'fn', detail:'remainder of division' },
+        { label:'sin', insert:'sin(', tail:')', kind:'fn', detail:'sine (radians)' },
+        { label:'cos', insert:'cos(', tail:')', kind:'fn', detail:'cosine (radians)' },
+        { label:'tan', insert:'tan(', tail:')', kind:'fn', detail:'tangent (radians)' },
+        { label:'asin', insert:'asin(', tail:')', kind:'fn', detail:'arc sine' },
+        { label:'acos', insert:'acos(', tail:')', kind:'fn', detail:'arc cosine' },
+        { label:'atan', insert:'atan(', tail:')', kind:'fn', detail:'arc tangent' },
+        { label:'log', insert:'log(', tail:')', kind:'fn', detail:'natural log' },
+        { label:'log10', insert:'log10(', tail:')', kind:'fn', detail:'log base 10' },
+        { label:'exp', insert:'exp(', tail:')', kind:'fn', detail:'e^x' },
+
+        // ctype.h
+        { label:'isalpha', insert:'isalpha(', tail:')', kind:'fn', detail:'is alphabet letter' },
+        { label:'isdigit', insert:'isdigit(', tail:')', kind:'fn', detail:'is digit' },
+        { label:'isalnum', insert:'isalnum(', tail:')', kind:'fn', detail:'is letter or digit' },
+        { label:'isspace', insert:'isspace(', tail:')', kind:'fn', detail:'is whitespace' },
+        { label:'isupper', insert:'isupper(', tail:')', kind:'fn', detail:'is uppercase letter' },
+        { label:'islower', insert:'islower(', tail:')', kind:'fn', detail:'is lowercase letter' },
+        { label:'toupper', insert:'toupper(', tail:')', kind:'fn', detail:'convert to uppercase' },
+        { label:'tolower', insert:'tolower(', tail:')', kind:'fn', detail:'convert to lowercase' },
+
+        // time.h
+        { label:'time', insert:'time(NULL)', tail:'', kind:'fn', detail:'current time' },
+        { label:'clock', insert:'clock()', tail:'', kind:'fn', detail:'processor time' },
+        { label:'difftime', insert:'difftime(', tail:')', kind:'fn', detail:'time difference' },
+
+        // Keywords / control flow
+        { label:'if', insert:'if (', tail:') {\n    \n}', kind:'kw', detail:'if statement' },
         { label:'else', insert:'else {\n    ', tail:'\n}', kind:'kw', detail:'else block' },
+        { label:'else if', insert:'else if (', tail:') {\n    \n}', kind:'kw', detail:'else if branch' },
         { label:'for', insert:'for (int i = 0; i < n; i++) {\n    ', tail:'\n}', kind:'kw', detail:'for loop' },
         { label:'while', insert:'while (', tail:') {\n    \n}', kind:'kw', detail:'while loop' },
-        { label:'switch', insert:'switch (', tail:') {\n    case 1:\n        break;\n    default:\n        break;\n}', kind:'kw', detail:'switch block' },
-        { label:'struct', insert:'struct ', tail:' {\n    \n};', kind:'kw', detail:'struct type' },
-        { label:'typedef', insert:'typedef ', tail:';', kind:'kw', detail:'type alias' },
-        { label:'int', insert:'int ', tail:'', kind:'type', detail:'integer type' },
-        { label:'char', insert:'char ', tail:'', kind:'type', detail:'character type' },
-        { label:'float', insert:'float ', tail:'', kind:'type', detail:'float type' },
-        { label:'double', insert:'double ', tail:'', kind:'type', detail:'double type' },
-        { label:'void', insert:'void ', tail:'', kind:'type', detail:'void type' },
+        { label:'do', insert:'do {\n    ', tail:'\n} while (condition);', kind:'kw', detail:'do-while loop' },
+        { label:'switch', insert:'switch (', tail:') {\n    case 1:\n        break;\n    default:\n        break;\n}', kind:'kw', detail:'switch statement' },
+        { label:'case', insert:'case ', tail:':\n    break;', kind:'kw', detail:'case label' },
+        { label:'default', insert:'default:\n    ', tail:'', kind:'kw', detail:'default case' },
         { label:'break', insert:'break;', tail:'', kind:'kw', detail:'break loop/switch' },
-        { label:'continue', insert:'continue;', tail:'', kind:'kw', detail:'continue loop' }
-      ];
+        { label:'continue', insert:'continue;', tail:'', kind:'kw', detail:'continue loop' },
+        { label:'goto', insert:'goto ', tail:';', kind:'kw', detail:'jump to label' },
+        { label:'sizeof', insert:'sizeof(', tail:')', kind:'kw', detail:'size of type/object' },
+        { label:'struct', insert:'struct ', tail:' {\n    \n};', kind:'kw', detail:'structure' },
+        { label:'union', insert:'union ', tail:' {\n    \n};', kind:'kw', detail:'union' },
+        { label:'enum', insert:'enum ', tail:' { \n    \n};', kind:'kw', detail:'enumeration' },
+        { label:'typedef', insert:'typedef ', tail:';', kind:'kw', detail:'type alias' },
+        { label:'const', insert:'const ', tail:'', kind:'kw', detail:'constant qualifier' },
+        { label:'static', insert:'static ', tail:'', kind:'kw', detail:'static storage' },
+        { label:'extern', insert:'extern ', tail:'', kind:'kw', detail:'external linkage' },
+        { label:'unsigned', insert:'unsigned ', tail:'', kind:'kw', detail:'unsigned modifier' },
+        { label:'signed', insert:'signed ', tail:'', kind:'kw', detail:'signed modifier' },
+        { label:'long', insert:'long ', tail:'', kind:'kw', detail:'long modifier' },
+        { label:'short', insert:'short ', tail:'', kind:'kw', detail:'short modifier' },
+        { label:'volatile', insert:'volatile ', tail:'', kind:'kw', detail:'volatile qualifier' },
+
+        // Types / constants
+        { label:'int', insert:'int ', tail:'', kind:'type', detail:'integer' },
+        { label:'char', insert:'char ', tail:'', kind:'type', detail:'character' },
+        { label:'float', insert:'float ', tail:'', kind:'type', detail:'floating point' },
+        { label:'double', insert:'double ', tail:'', kind:'type', detail:'double precision float' },
+        { label:'long long', insert:'long long ', tail:'', kind:'type', detail:'large integer' },
+        { label:'unsigned int', insert:'unsigned int ', tail:'', kind:'type', detail:'unsigned integer' },
+        { label:'void', insert:'void ', tail:'', kind:'type', detail:'void type' },
+        { label:'bool', insert:'bool ', tail:'', kind:'type', detail:'boolean (stdbool.h)' },
+        { label:'true', insert:'true', tail:'', kind:'type', detail:'boolean true' },
+        { label:'false', insert:'false', tail:'', kind:'type', detail:'boolean false' },
+        { label:'NULL', insert:'NULL', tail:'', kind:'type', detail:'null pointer' },
+        { label:'size_t', insert:'size_t ', tail:'', kind:'type', detail:'unsigned size type' },
+        { label:'FILE', insert:'FILE *', tail:'fp = NULL;', kind:'type', detail:'file pointer' },
+        { label:'EOF', insert:'EOF', tail:'', kind:'type', detail:'end-of-file marker' }
+      ];;
 
       function currentWord() {
         const pos = codeEl.selectionStart;
         const before = codeEl.value.slice(0, pos);
-        const m = before.match(/[A-Za-z_#][A-Za-z0-9_]*$/);
+        // allow #include, stdio.h, long long-like tokens won't be matched as phrase, but common cases work
+        const m = before.match(/[A-Za-z_#][A-Za-z0-9_.]*$/);
         if (!m) return null;
         if (codeEl.selectionStart !== codeEl.selectionEnd) return null;
         return { prefix: m[0], start: pos - m[0].length, end: pos };
@@ -1380,9 +1525,16 @@
         const p = String(prefix || '');
         const low = p.toLowerCase();
         if (p.length < 1) return [];
+        const seen = new Set();
         return SUGGESTIONS
-          .filter(s => s.label.toLowerCase().startsWith(low) && s.label.toLowerCase() !== low)
-          .slice(0, 8);
+          .filter(s => {
+            const label = s.label.toLowerCase();
+            if (!label.startsWith(low) || label === low) return false;
+            if (seen.has(label)) return false;
+            seen.add(label);
+            return true;
+          })
+          .slice(0, 10);
       }
 
       function hideSuggestions() {
