@@ -38,6 +38,14 @@
     .stdin-row label { font-size: 12px; color: var(--muted); font-family: var(--mono); }
     #stdin { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); border-radius: 10px; color: var(--text); font-family: var(--mono); font-size: 12.5px; padding: 9px 12px; outline: none; transition: border-color var(--transition); }
     #stdin:focus { border-color: rgba(134, 217, 174, 0.45); }
+    .stdin-hint { font-size: 11px; color: var(--muted); }
+    .stdin-row.attention #stdin { border-color: rgba(255, 148, 148, 0.65); box-shadow: 0 0 0 3px rgba(255, 148, 148, 0.10); animation: shake 0.35s; }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-1px); }
+      20%, 80% { transform: translateX(2px); }
+      30%, 50%, 70% { transform: translateX(-3px); }
+      40%, 60% { transform: translateX(3px); }
+    }
 
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
     #examples { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: var(--font); max-width: 230px; outline: none; }
@@ -88,9 +96,10 @@
           <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
         </div>
 
-        <div class="stdin-row">
+        <div class="stdin-row" id="stdinRow">
           <label for="stdin">stdin</label>
-          <input id="stdin" type="text" placeholder="input for scanf / getchar (optional)">
+          <input id="stdin" type="text" placeholder="type input here before running…">
+          <span class="stdin-hint">programs can’t pause for input</span>
         </div>
 
         <div class="toolbar">
@@ -133,6 +142,7 @@
     (() => {
       const codeEl = document.getElementById('code');
       const stdinEl = document.getElementById('stdin');
+      const stdinRow = document.getElementById('stdinRow');
       const outEl = document.getElementById('output');
       const metaEl = document.getElementById('meta');
       const statusEl = document.getElementById('status');
@@ -152,11 +162,11 @@
           code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, vibewkd!\\n");\n    return 0;\n}\n'
         },
         sum: {
-          stdin: '12 30',
+          hint: 'two integers, e.g. 12 30',
           code: '#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    printf("Enter two numbers: ");\n    scanf("%d %d", &a, &b);\n    printf("Sum = %d\\n", a + b);\n    return 0;\n}\n'
         },
         table: {
-          stdin: '7',
+          hint: 'a number, e.g. 7',
           code: '#include <stdio.h>\n\nint main(void) {\n    int n;\n    printf("Table of: ");\n    scanf("%d", &n);\n    for (int i = 1; i <= 10; i++)\n        printf("%d x %2d = %3d\\n", n, i, n * i);\n    return 0;\n}\n'
         },
         sort: {
@@ -164,16 +174,19 @@
           code: '#include <stdio.h>\n\nint main(void) {\n    int a[] = {5, 2, 9, 1, 6, 3};\n    int n = sizeof(a) / sizeof(a[0]);\n\n    for (int i = 0; i < n - 1; i++)\n        for (int j = 0; j < n - 1 - i; j++)\n            if (a[j] > a[j + 1]) {\n                int t = a[j];\n                a[j] = a[j + 1];\n                a[j + 1] = t;\n            }\n\n    for (int i = 0; i < n; i++)\n        printf("%d ", a[i]);\n    putchar(\'\\n\');\n    return 0;\n}\n'
         },
         prime: {
-          stdin: '97',
+          hint: 'a number, e.g. 97',
           code: '#include <stdio.h>\n\nint isPrime(int n) {\n    if (n < 2) return 0;\n    for (int i = 2; i * i <= n; i++)\n        if (n % i == 0) return 0;\n    return 1;\n}\n\nint main(void) {\n    int n;\n    printf("Check number: ");\n    scanf("%d", &n);\n    printf("%d is %s\\n", n, isPrime(n) ? "prime" : "not prime");\n    return 0;\n}\n'
         },
         pyramid: {
-          stdin: '5',
+          hint: 'rows, e.g. 5',
           code: '#include <stdio.h>\n\nint main(void) {\n    int rows;\n    printf("Rows: ");\n    scanf("%d", &rows);\n\n    for (int i = 1; i <= rows; i++) {\n        for (int s = 0; s < rows - i; s++) putchar(\' \');\n        for (int j = 0; j < 2 * i - 1; j++) putchar(\'*\');\n        putchar(\'\\n\');\n    }\n    return 0;\n}\n'
         }
       };
 
       let compilerId = null;
+      let currentHint = '';
+
+      const READS_INPUT = /\b(scanf|fscanf|getchar|getc|gets|fgets|getline)\s*\(/;
 
       const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
       const textOf = (parts) => (parts || []).map((p) => p.text || '').join('');
@@ -222,10 +235,11 @@
         return compilerId;
       }
 
-      function render(data, ms) {
+      function render(data, ms, echoInput) {
         const chunks = [];
         const diag = stripAnsi(textOf(data.stderr)).trim();
         if (diag) chunks.push(diag);
+        if (echoInput) chunks.push('Input: ' + echoInput);
 
         const exec = data.execResult;
         if (!exec) {
@@ -251,6 +265,21 @@
 
       async function run() {
         if (runBtn.disabled) return;
+
+        const src = codeEl.value;
+        if (READS_INPUT.test(src) && !stdinEl.value.trim()) {
+          const hint = currentHint ? ' (' + currentHint + ')' : '';
+          setStatus('Needs input', 'err');
+          metaEl.textContent = 'Waiting for input';
+          outEl.textContent =
+            'This program reads input, but the stdin box is empty' + hint + '.\n\n' +
+            'Type the values in the stdin box above, then press Run again.';
+          stdinRow.classList.add('attention');
+          stdinEl.focus();
+          setTimeout(() => stdinRow.classList.remove('attention'), 1400);
+          return;
+        }
+
         runBtn.disabled = true;
         setStatus('Running…', 'busy');
         metaEl.textContent = 'Sending to GCC…';
@@ -275,7 +304,8 @@
           });
 
           if (!res.ok) throw new Error('Compile request failed (' + res.status + ')');
-          render(await res.json(), performance.now() - started);
+          const echo = READS_INPUT.test(src) ? stdinEl.value : '';
+          render(await res.json(), performance.now() - started, echo);
         } catch (e) {
           outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
           setStatus('Error', 'err');
@@ -289,13 +319,16 @@
         const ex = EXAMPLES[name];
         if (!ex) return;
         codeEl.value = ex.code;
-        stdinEl.value = ex.stdin;
+        stdinEl.value = '';
+        currentHint = ex.hint || '';
         save(CODE_KEY, ex.code);
-        save(STDIN_KEY, ex.stdin);
+        save(STDIN_KEY, '');
         updateGutter();
         setStatus('Ready', 'idle');
         metaEl.textContent = 'Nothing run yet';
-        outEl.textContent = 'Write some code and hit Run.';
+        outEl.textContent = currentHint
+          ? 'This example reads input. Type it in the stdin box (' + currentHint + '), then press Run.'
+          : 'Write some code and hit Run.';
       }
 
       // Restore last session
@@ -310,7 +343,10 @@
         save(CODE_KEY, codeEl.value);
       });
       codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; });
-      stdinEl.addEventListener('input', () => save(STDIN_KEY, stdinEl.value));
+      stdinEl.addEventListener('input', () => {
+        save(STDIN_KEY, stdinEl.value);
+        stdinRow.classList.remove('attention');
+      });
 
       codeEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
