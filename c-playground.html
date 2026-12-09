@@ -54,6 +54,8 @@
     .link-btn:hover { color: var(--text); }
     .input-fields { display: grid; gap: 8px; }
     .input-fields[hidden] { display: none; }
+    .input-prompt { font-family: var(--mono); font-size: 12.5px; color: var(--muted); padding: 2px 0 0; overflow-wrap: anywhere; }
+    .input-prompt[hidden] { display: none; }
     #stdinTextWrap[hidden] { display: none; }
     .input-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
     .input-line[hidden] { display: none; }
@@ -583,7 +585,17 @@
           if (count <= 0) return;
           const prompt = (call.anchor || '').trim();
 
-          // One value per line, in prompt order. Each Enter reveals the next line.
+          // Show the printf prompt as plain text (no input box). Then show each
+          // scanf variable as its own labeled input line (a, b, ...).
+          const showPrompt = !!prompt;
+          if (showPrompt) {
+            const p = document.createElement('div');
+            p.className = 'input-prompt';
+            p.dataset.promptFor = String(start);
+            p.textContent = prompt;
+            inputFieldsEl.appendChild(p);
+          }
+
           for (let k = 0; k < count; k++) {
             const slot = start + k;
             const field = bySlot[slot];
@@ -596,20 +608,10 @@
             const lab = document.createElement('label');
             lab.className = 'input-line-label';
             lab.htmlFor = 'in-' + slot;
-            if (k === 0 && prompt) {
-              lab.textContent = prompt;
-            } else {
-              const name = document.createElement('span');
-              name.className = 'var';
-              name.textContent = (field && field.name) ? field.name + ':' : 'value ' + (slot + 1) + ':';
-              lab.appendChild(name);
-              if (k > 0 && prompt) {
-                const note = document.createElement('span');
-                note.className = 'line-note';
-                note.textContent = 'value ' + (k + 1) + '/' + count;
-                lab.appendChild(note);
-              }
-            }
+            const name = document.createElement('span');
+            name.className = 'var';
+            name.textContent = (field && field.name) ? field.name + ':' : 'value ' + (slot + 1) + ':';
+            lab.appendChild(name);
 
             const input = makeInput(slot, field);
             input.value = tokens[slot] || '';
@@ -644,6 +646,12 @@
           const show = x.slot <= visibleThrough;
           row.hidden = !show;
           row.classList.toggle('done', show && !!x.el.value.trim() && x.slot < visibleThrough);
+        });
+        // Show a printf prompt when its scanf line becomes visible.
+        inputFieldsEl.querySelectorAll('.input-prompt[data-prompt-for]').forEach((p) => {
+          const slot = Number(p.dataset.promptFor);
+          const row = fieldRow(slot);
+          p.hidden = !(row && !row.hidden);
         });
       }
 
