@@ -111,7 +111,11 @@
 
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
     #examples { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: var(--font); max-width: 230px; outline: none; }
-    .toolbar-actions { display: flex; gap: 8px; }
+    .toolbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .history-controls { display:inline-flex; gap:6px; align-items:center; flex:0 0 auto; }
+    .icon-btn { width:38px; min-width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+    .icon-btn svg { display:block; }
+    .icon-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
     .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .ghost-btn.small { padding: 6px 10px; font-size: 12px; }
 
@@ -253,6 +257,7 @@
       #examples { max-width: none; flex: 1 1 180px; }
       .toolbar-actions { flex: 1 1 auto; }
       .toolbar-actions .primary-btn, .toolbar-actions .ghost-btn { flex: 1; }
+    .toolbar-actions .icon-btn { flex: 0 0 38px; }
       .stdin-head { align-items: flex-start; }
       .stdin-head-right { flex-wrap: wrap; justify-content: flex-end; }
       .input-line-label { min-width: 0; flex: 1 1 100%; }
@@ -336,6 +341,14 @@
             <option value="pyramid">Star pyramid</option>
           </select>
           <div class="toolbar-actions">
+            <div class="history-controls" aria-label="History controls">
+              <button id="undoBtn" class="ghost-btn icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+              </button>
+              <button id="redoBtn" class="ghost-btn icon-btn" type="button" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Redo">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+              </button>
+            </div>
             <button id="playThemeBtn" class="ghost-btn theme-cycle-btn" type="button" aria-label="Change playground theme" title="Change editor theme">
               <span class="theme-dot" id="playThemeDot" aria-hidden="true"></span>
               <span id="playThemeLabel">Default</span>
@@ -386,6 +399,8 @@
       const clearBtn = document.getElementById('clearBtn');
       const playThemeBtn = document.getElementById('playThemeBtn');
       const playThemeLabel = document.getElementById('playThemeLabel');
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
       const examplesEl = document.getElementById('examples');
       const gutter = document.getElementById('gutter');
       const editorBox = document.getElementById('editorBox');
@@ -1716,11 +1731,22 @@
         focusInput();
       });
 
+      function doUndo() { codeEl.focus(); document.execCommand('undo'); updateGutter(); renderCodeHighlight(); save(CODE_KEY, codeEl.value); updateInputInfo(); }
+      function doRedo() { codeEl.focus(); document.execCommand('redo'); updateGutter(); renderCodeHighlight(); save(CODE_KEY, codeEl.value); updateInputInfo(); }
+
       codeEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === 'Enter' && mod) {
           e.preventDefault();
           run();
           return;
+        }
+
+        // Undo / Redo shortcuts
+        if (mod && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); return; }
+          if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); return; }
         }
 
         // Suggestion navigation/accept
@@ -1731,7 +1757,7 @@
           if (e.key === 'Escape') { e.preventDefault(); hideSuggestions(); return; }
         }
 
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (mod || e.altKey) return;
 
         const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
         const val = codeEl.value;
@@ -1823,6 +1849,8 @@
       });
 
       runBtn.addEventListener('click', run);
+      undoBtn.addEventListener('click', doUndo);
+      redoBtn.addEventListener('click', doRedo);
       playThemeBtn.addEventListener('click', () => {
         const cur = document.body.dataset.playTheme || 'default';
         const idx = Math.max(0, PLAY_THEMES.findIndex(x => x.id === cur));
