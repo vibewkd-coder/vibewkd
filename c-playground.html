@@ -888,7 +888,7 @@
         }
       }
 
-      const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
+      const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\u001b[()][A-Z0-9]/g, '');
       const textOf = (parts) => (parts || []).map((p) => p.text || '').join('\n');
       const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -916,7 +916,8 @@
       function parseDiagnostics(text) {
         const clean = stripAnsi(String(text || ''));
         const out = [];
-        for (const line of clean.split(/\r?\n/)) {
+        for (const rawLine of clean.split(/\r?\n/)) {
+          const line = rawLine.replace(/^[^A-Za-z0-9<\/]*(?=(?:<source>|example\.c|main\.c|\/app\/))/, '').trim();
           const m = line.match(/^(?:<source>|example\.c|main\.c|\/app\/[^:\n]+):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.*)$/i);
           if (m) out.push({ line: +m[1] || 0, col: +(m[2] || 1), sev: m[3].toLowerCase().replace('fatal error','error'), msg: (m[4] || '').trim() });
         }
@@ -925,15 +926,26 @@
 
       function extractMissingToken(msg) {
         const s = String(msg || '');
-        // gcc: expected ';' before 'printf' / expected ')' before '{'
-        let m = s.match(/expected\s+['\u2018\u2019]([^'\u2018\u2019]+)['\u2018\u2019]/i);
-        if (m) return m[1];
-        m = s.match(/expected\s+([;{}()\[\],])/i);
-        if (m) return m[1];
         // missing terminating " character / missing terminating ' character
-        m = s.match(/missing terminating ([\"'])/i);
+        let m = s.match(/missing terminating ([\"'])/i);
         if (m) return m[1] + ' (closing quote)';
-        if (/missing terminating/.test(s)) return 'closing quote';
+        if (/missing terminating/i.test(s)) return 'closing quote';
+
+        // Collect all quoted expected tokens: expected ';' before ... / expected ')' or ';'
+        const quoted = [];
+        const re = /expected\s+['\u2018\u2019]([^'\u2018\u2019]+)['\u2018\u2019]/ig;
+        while ((m = re.exec(s))) quoted.push(m[1]);
+        // also unquoted single-char tokens in "expected ; before"
+        const re2 = /expected\s+([;{}()\[\]])(?=\s|$|,|or|before)/ig;
+        while ((m = re2.exec(s))) quoted.push(m[1]);
+
+        if (quoted.length) {
+          // Prefer the most common "missing" fix.
+          const prefer = [';', '}', ')', ']', '{', '(', ',', '"', "'"];
+          for (const p of prefer) if (quoted.includes(p)) return p;
+          return quoted[0];
+        }
+
         // stray/unknown symbol
         m = s.match(/stray\s+['\u2018\u2019]?([^'\u2018\u2019\s]+)['\u2018\u2019]?/i);
         if (m) return m[1];
@@ -1173,17 +1185,25 @@
 
         if (!exec) {
           const first = (diags.find(d => d.sev === 'error') || diags[0] || {});
-          const mainMsg = first.msg || 'Your code could not be compiled.';
+          let mainMsg = first.msg || '';
+          if (!mainMsg) {
+            // fallback: pull first "error:" message from raw compiler text
+            const m = diag.match(/(?:error|fatal error)\s*:\s*([^\n]+)/i);
+            if (m) mainMsg = m[1].trim();
+          }
+          if (!mainMsg) mainMsg = 'Your code could not be compiled.';
           const miss = extractMissingToken(mainMsg);
-          const tip = friendlyHint(diags, diag);
+          const tip = friendlyHint(diags.length ? diags : [{ sev:'error', msg: mainMsg, line: (loc&&loc.line)||0, col:(loc&&loc.col)||0 }], diag);
+          const showTip = tip && !(miss && tip.toLowerCase().includes('missing syntax'));
           html.push(
             '<div class="out-banner err">' +
               '<span class="out-badge err">COMPILE ERROR</span>' +
               (loc && loc.line ? '<span class="out-loc">Line ' + loc.line + (loc.col ? ', Col ' + loc.col : '') + '</span>' : '<span class="out-loc">Fix the code and run again</span>') +
             '</div>' +
             '<div class="out-main"><strong>Problem:</strong> ' + esc(mainMsg) + '</div>' +
-            (miss ? '<div class="out-tip"><b>Missing syntax:</b> <code>' + esc(miss) + '</code></div>' : '') +
-            (tip ? '<div class="out-tip"><b>Tip:</b> ' + tip + '</div>' : '') +
+            (miss ? '<div class="out-tip"><b>Missing syntax:</b> <code>' + esc(miss) + '</code> <span class="out-dim">? add this near the highlighted line.</span></div>' : '') +
+            (showTip ? '<div class="out-tip"><b>Tip:</b> ' + tip + '</div>' : '') +
+            (!miss && !showTip && loc && loc.line ? '<div class="out-tip"><b>Tip:</b> Check the highlighted line and the line just above it for a syntax mistake.</div>' : '') +
             (loc && loc.line ? '<div class="out-actions"><button type="button" class="jump-btn" id="jumpErrBtn">Jump to line ' + loc.line + '</button></div>' : '') +
             renderDiagCards(diags) +
             (diag ? '<details class="raw-details"><summary>Full compiler message</summary><pre>' + esc(diag) + '</pre></details>' : '')
