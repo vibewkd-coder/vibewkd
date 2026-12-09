@@ -62,6 +62,9 @@
     .ghost-btn.small { padding: 6px 10px; font-size: 12px; }
 
     .output { margin: 0; min-height: 300px; max-height: 480px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: #d9e3ee; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px; }
+    .output .typed { color: var(--accent); background: rgba(134, 217, 174, 0.12); border-radius: 4px; padding: 0 4px; }
+    .output .io-note { color: var(--muted); font-size: 11.5px; }
+    .output .diag { color: #ff9494; }
     .powered { margin: 10px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
 
     .play-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line-soft); }
@@ -213,23 +216,136 @@
         return 'value';
       }
 
-      function analyzeInput(src) {
-        const types = [];
-        let calls = 0;
-        const fmtRe = /\b(?:scanf|fscanf)\s*\(\s*"((?:[^"\\]|\\.)*)"/g;
-        let fmt;
-        while ((fmt = fmtRe.exec(src))) {
-          calls += 1;
-          const specRe = /%(\*?)(?:\d+)?(?:hh|h|ll|l|L|j|z|t)?([diuoxXfFeEgGaAcspn%])/g;
-          let spec;
-          while ((spec = specRe.exec(fmt[1]))) {
-            if (spec[1] === '*' || spec[2] === '%' || spec[2] === 'n') continue;
-            types.push(typeFor(spec[2]));
+      function splitArgs(s) {
+        const parts = [];
+        let cur = '';
+        let depth = 0;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (ch === '(' || ch === '[' || ch === '{') depth += 1;
+          else if (ch === ')' || ch === ']' || ch === '}') depth -= 1;
+          if (ch === ',' && depth === 0) {
+            if (cur.trim()) parts.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
           }
         }
+        if (cur.trim()) parts.push(cur.trim());
+        return parts;
+      }
+
+      function argName(raw) {
+        let name = String(raw || '').trim();
+        name = name.replace(/^\(\s*[^)]*\)\s*/, '');
+        name = name.replace(/^&+/, '').trim();
+        if (!/^[A-Za-z_][\w.[\]]*$/.test(name)) return '';
+        return name;
+      }
+
+      function decodeLiteral(s) {
+        return String(s || '').replace(/\\(n|t|r|0|\\|"|')/g, (m, p) => {
+          if (p === 'n') return '\n';
+          if (p === 't') return '\t';
+          if (p === 'r') return '\r';
+          if (p === '0') return '\0';
+          if (p === '\\') return '\\';
+          return p;
+        });
+      }
+
+      // The literal text a printf/puts prints just before a scanf — usually the prompt.
+      function promptAnchor(src, from, to) {
+        const slice = src.slice(from, to);
+        const re = /\b(?:printf|puts)\s*\(\s*"((?:[^"\\]|\\.)*)"/g;
+        let m;
+        let raw = null;
+        while ((m = re.exec(slice))) raw = m[1];
+        if (raw === null) return '';
+
+        let lit = decodeLiteral(raw);
+        const specRe = /%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|L|j|z|t)?[diuoxXfFeEgGaAcspn%]/g;
+        let spec;
+        let end = -1;
+        while ((spec = specRe.exec(lit))) end = spec.index + spec[0].length;
+        if (end >= 0) lit = lit.slice(end);
+        lit = lit.replace(/%/g, '');
+        return /\S/.test(lit) ? lit : '';
+      }
+
+      function analyzeInput(src) {
+        const fields = [];
+        const callList = [];
+        let calls = 0;
+        let slots = 0;
+        let prevEnd = 0;
+        const re = /\b(?:scanf|fscanf)\s*\(/g;
+        let call;
+        while ((call = re.exec(src))) {
+          const callStart = call.index;
+          let i = re.lastIndex;
+          while (i < src.length && /\s/.test(src[i])) i += 1;
+          if (src[i] !== '"') continue;
+
+          let fmt = '';
+          i += 1;
+          while (i < src.length && src[i] !== '"') {
+            if (src[i] === '\\' && i + 1 < src.length) {
+              fmt += src[i] + src[i + 1];
+              i += 2;
+            } else {
+              fmt += src[i];
+              i += 1;
+            }
+          }
+          i += 1;
+
+          let depth = 1;
+          let args = '';
+          while (i < src.length && depth > 0) {
+            if (src[i] === '(') depth += 1;
+            else if (src[i] === ')') {
+              depth -= 1;
+              if (depth === 0) break;
+            }
+            args += src[i];
+            i += 1;
+          }
+          re.lastIndex = i + 1;
+          calls += 1;
+
+          const parts = splitArgs(args);
+          const callFields = [];
+          let argIndex = 0;
+          let pos = 0;
+          const specRe = /%(\*?)(?:\d+)?(?:hh|h|ll|l|L|j|z|t)?([diuoxXfFeEgGaAcspn%])/g;
+          let spec;
+          while ((spec = specRe.exec(fmt))) {
+            if (spec[2] === '%') continue;
+            if (spec[1] === '*') {
+              pos += 1;
+              continue;
+            }
+            if (spec[2] === 'n') {
+              argIndex += 1;
+              continue;
+            }
+            const field = { type: typeFor(spec[2]), name: argName(parts[argIndex]), slot: slots + pos };
+            fields.push(field);
+            callFields.push(field);
+            pos += 1;
+            argIndex += 1;
+          }
+          callList.push({ fields: callFields, anchor: promptAnchor(src, prevEnd, callStart) });
+          prevEnd = i + 1;
+          slots += pos;
+        }
         return {
-          types: types,
+          fields: fields,
+          types: fields.map((f) => f.type),
+          count: slots,
           calls: calls,
+          callList: callList,
           lineBased: /\b(?:fgets|gets|getline|getchar|getc)\s*\(/.test(src)
         };
       }
@@ -245,27 +361,42 @@
         return true;
       }
 
-      function validateInput(text, types) {
+      function validateInput(text, analysis) {
         const tokens = inputTokens(text);
-        if (!types.length) return { ok: true, tokens: tokens };
+        const fields = analysis.fields;
+        const need = analysis.count || 0;
+        if (!need) return { ok: true, tokens: tokens };
         if (!tokens.length) return { ok: false, tokens: tokens, reason: 'empty' };
-        if (tokens.length < types.length) {
-          return { ok: false, tokens: tokens, reason: 'few', need: types.length - tokens.length };
+        if (tokens.length < need) {
+          return { ok: false, tokens: tokens, reason: 'few', need: need - tokens.length };
         }
-        for (let i = 0; i < types.length; i++) {
-          if (!tokenFits(tokens[i], types[i])) {
-            return { ok: false, tokens: tokens, reason: 'type', index: i, token: tokens[i], expected: types[i] };
+        for (let i = 0; i < fields.length; i++) {
+          const field = fields[i];
+          if (!tokenFits(tokens[field.slot], field.type)) {
+            return { ok: false, tokens: tokens, reason: 'type', field: field, token: tokens[field.slot], expected: field.type };
           }
         }
         return { ok: true, tokens: tokens };
       }
 
-      function describeTypes(types) {
-        if (!types.length) return 'No input expected';
-        return types.length + (types.length === 1 ? ' value' : ' values') + ': ' + types.join(', ');
+      function describeFields(fields) {
+        if (!fields.length) return 'No input expected';
+        return fields.length + (fields.length === 1 ? ' value' : ' values') + ': ' +
+          fields.map((f) => (f.name ? f.name + ' (' + f.type + ')' : f.type)).join(', ');
       }
 
-      function renderInputPreview(types, validation) {
+      function summarizeInput(fields, tokens) {
+        return tokens.map((tok, i) => {
+          const f = fields.find((x) => x.slot === i);
+          return f && f.name ? f.name + ' = ' + tok : tok;
+        }).join(', ');
+      }
+
+      function fieldList(fields) {
+        return fields.map((f) => (f.name ? f.name : f.type)).join(', ');
+      }
+
+      function renderInputPreview(fields, validation) {
         const tokens = validation ? validation.tokens : inputTokens(stdinEl.value);
         if (!tokens.length) {
           inputPreview.hidden = true;
@@ -275,26 +406,30 @@
         inputPreview.hidden = false;
         inputPreview.textContent = '';
         tokens.forEach((tok, i) => {
-          const expect = types[i];
+          const field = fields.find((x) => x.slot === i);
+          const expect = field && field.type;
           const ok = !expect || tokenFits(tok, expect);
           const chip = document.createElement('span');
           chip.className = 'tok ' + (ok ? 'good' : 'bad');
-          chip.textContent = ok || !expect ? tok : tok + ' (need ' + expect + ')';
+          const label = field && field.name ? field.name + ' = ' : '';
+          chip.textContent = label + tok + (!ok ? ' (need ' + expect + ')' : '');
           inputPreview.appendChild(chip);
         });
       }
 
       function updateInputInfo() {
         const analysis = analyzeInput(codeEl.value);
-        const validation = validateInput(stdinEl.value, analysis.types);
-        let label = analysis.types.length
-          ? describeTypes(analysis.types)
-          : (analysis.lineBased ? 'Text input expected' : 'No input expected');
+        const validation = validateInput(stdinEl.value, analysis);
+        let label = analysis.fields.length
+          ? describeFields(analysis.fields)
+          : (analysis.count
+            ? analysis.count + (analysis.count === 1 ? ' value' : ' values')
+            : (analysis.lineBased ? 'Text input expected' : 'No input expected'));
         if (analysis.calls > 1) label += ' (' + analysis.calls + ' scanf calls)';
         inputInfo.textContent = label;
-        inputInfo.classList.toggle('bad', !!analysis.types.length && !validation.ok);
-        inputInfo.classList.toggle('good', !!analysis.types.length && validation.ok && !!stdinEl.value.trim());
-        renderInputPreview(analysis.types, analysis.types.length ? validation : null);
+        inputInfo.classList.toggle('bad', !!analysis.count && !validation.ok);
+        inputInfo.classList.toggle('good', !!analysis.count && validation.ok && !!stdinEl.value.trim());
+        renderInputPreview(analysis.fields, analysis.count ? validation : null);
       }
 
       const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
@@ -344,16 +479,52 @@
         return compilerId;
       }
 
-      function render(data, ms, echoInput) {
-        const chunks = [];
+      function esc(s) {
+        return String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      }
+
+      // Place each value the user typed right after the prompt that asked for it,
+      // so the output reads like a real terminal session.
+      function buildTranscript(stdout, analysis, tokens) {
+        const parts = [];
+        const list = analysis.callList || [];
+        let pos = 0;
+        let cursor = 0;
+
+        list.forEach((call, ci) => {
+          if (!call.fields.length) return;
+          const isLast = ci === list.length - 1;
+          const take = isLast
+            ? tokens.length - cursor
+            : Math.min(call.fields.length, tokens.length - cursor);
+          if (take <= 0) return;
+
+          const anchor = call.anchor;
+          const at = anchor ? stdout.indexOf(anchor, pos) : -1;
+          if (at >= 0) {
+            const before = stdout.slice(pos, at + anchor.length);
+            if (before) parts.push({ typed: false, text: before });
+            parts.push({ typed: true, text: tokens.slice(cursor, cursor + take).join(' ') });
+            parts.push({ typed: false, text: '\n' });
+            pos = at + anchor.length;
+          }
+          cursor += take;
+        });
+
+        const rest = stdout.slice(pos);
+        if (rest) parts.push({ typed: false, text: rest });
+        return { parts: parts, leftover: tokens.slice(cursor) };
+      }
+
+      function render(data, ms, echo) {
+        const html = [];
         const diag = stripAnsi(textOf(data.stderr)).trim();
-        if (diag) chunks.push(diag);
-        if (echoInput) chunks.push('Input: ' + echoInput);
+        if (diag) html.push('<span class="diag">' + esc(diag) + '</span>');
 
         const exec = data.execResult;
         if (!exec) {
-          chunks.push('— compilation failed');
-          outEl.textContent = chunks.join('\n\n');
+          html.push('— compilation failed');
+          outEl.innerHTML = html.join('\n\n');
           setStatus('Compile error', 'err');
           metaEl.textContent = 'No program was run';
           return;
@@ -361,12 +532,30 @@
 
         const out = stripAnsi(textOf(exec.stdout));
         const err = stripAnsi(textOf(exec.stderr));
-        if (out) chunks.push(out.replace(/\s+$/, ''));
-        if (err) chunks.push('[stderr]\n' + err.replace(/\s+$/, ''));
-        if (!out && !err) chunks.push('(no output)');
-        chunks.push('— exited with code ' + exec.code + ' · ' + Math.round(ms) + ' ms');
+        const t = echo ? buildTranscript(out, echo.analysis, echo.tokens) : null;
 
-        outEl.textContent = chunks.join('\n\n');
+        if (out) {
+          const body = t
+            ? t.parts.map((p) => (p.typed
+              ? '<span class="typed">' + esc(p.text) + '</span>'
+              : esc(p.text))).join('')
+            : esc(out);
+          html.push(body.replace(/\s+$/, ''));
+        }
+        if (err) html.push('<span class="diag">[stderr]\n' + esc(err.replace(/\s+$/, '')) + '</span>');
+        if (!out && !err) html.push('(no output)');
+
+        if (echo && echo.tokens.length) {
+          if (echo.analysis.fields.length) {
+            html.push('<span class="io-note">Input: ' + esc(summarizeInput(echo.analysis.fields, echo.tokens)) + '</span>');
+          } else if (t && t.leftover.length) {
+            html.push('<span class="io-note">Input: ' + esc(t.leftover.join(' ')) + '</span>');
+          }
+        }
+
+        html.push('— exited with code ' + exec.code + ' · ' + Math.round(ms) + ' ms');
+
+        outEl.innerHTML = html.join('\n\n');
         const ok = exec.code === 0;
         setStatus(ok ? 'Success' : 'Runtime error', ok ? 'ok' : 'err');
         metaEl.textContent = ok ? 'Ran in ' + Math.round(ms) + ' ms' : 'Exit code ' + exec.code;
@@ -377,22 +566,27 @@
 
         const src = codeEl.value;
         const analysis = analyzeInput(src);
-        const validation = validateInput(stdinEl.value, analysis.types);
+        const validation = validateInput(stdinEl.value, analysis);
 
-        if (analysis.types.length && !validation.ok) {
+        if (analysis.count && !validation.ok) {
           const hint = currentHint ? ' Hint: ' + currentHint + '.' : '';
           let msg;
           if (validation.reason === 'empty') {
-            msg = 'This program reads ' + analysis.types.length + (analysis.types.length === 1 ? ' value' : ' values') +
-              ' (' + analysis.types.join(', ') + ').' + hint + '\n\n' +
+            msg = 'This program reads ' + analysis.count + (analysis.count === 1 ? ' value' : ' values') +
+              ' (' + fieldList(analysis.fields) + ').' + hint + '\n\n' +
               'The stdin box is empty. Type each value on its own line — spaces work too.';
           } else if (validation.reason === 'few') {
-            msg = 'Expected ' + analysis.types.length + ' values but found ' + validation.tokens.length + '.' + hint + '\n\n' +
+            msg = 'Expected ' + analysis.count + ' values but found ' + validation.tokens.length + '.' + hint + '\n\n' +
+              'Expected: ' + fieldList(analysis.fields) + '.\n' +
               'Add ' + validation.need + ' more value' + (validation.need === 1 ? '' : 's') + ' — one per line.';
           } else {
-            msg = 'Value #' + (validation.index + 1) + ' ("' + validation.token + '") is not a valid ' + validation.expected + '.' + hint + '\n\n' +
-              'This program reads: ' + analysis.types.join(', ') + '.\n' +
-              'Fix value #' + (validation.index + 1) + ' in the stdin box, then press Run again.';
+            const field = validation.field;
+            const name = field && field.name ? ' for ' + field.name : '';
+            const num = (field ? field.slot : 0) + 1;
+            msg = 'Value #' + num + ' ("' + validation.token + '")' + name +
+              ' is not a valid ' + validation.expected + '.' + hint + '\n\n' +
+              'This program reads: ' + fieldList(analysis.fields) + '.\n' +
+              'Fix value #' + num + ' in the stdin box, then press Run again.';
           }
           setStatus('Input error', 'err');
           metaEl.textContent = 'Fix the input';
@@ -441,9 +635,9 @@
           });
 
           if (!res.ok) throw new Error('Compile request failed (' + res.status + ')');
-          const echo = analysis.types.length || READS_INPUT.test(src)
-            ? stdinEl.value.trim().replace(/\s+/g, ' ')
-            : '';
+          const echo = analysis.count || READS_INPUT.test(src)
+            ? { analysis: analysis, tokens: inputTokens(stdinEl.value) }
+            : null;
           render(await res.json(), performance.now() - started, echo);
         } catch (e) {
           outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
