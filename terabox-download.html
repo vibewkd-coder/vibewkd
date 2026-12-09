@@ -177,8 +177,11 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
     </section>
   </main>
   <!-- Crisp chat widget (dark/light switchable) -->
-  <button id="crispThemeToggle" class="crisp-theme-toggle" type="button" aria-label="Switch chat to light mode" title="Switch chat to light mode">
+  <button id="crispThemeToggle" class="crisp-tool-btn" type="button" aria-label="Switch chat to light mode" title="Switch chat to light mode">
     <span class="crisp-theme-icon" aria-hidden="true">☀️</span>
+  </button>
+  <button id="crispResetBtn" class="crisp-tool-btn" type="button" aria-label="Clear this conversation" title="Clear this conversation">
+    <span aria-hidden="true">↺</span>
   </button>
   <script type="text/javascript">
     window.$crisp = [];
@@ -195,23 +198,40 @@ Command Prompt   <b>certutil -hashfile TeraboxDriveManager-Windows.zip SHA256</b
     })();
     (function () {
       var btn = document.getElementById("crispThemeToggle");
-      if (!btn) return;
-      var icon = btn.querySelector(".crisp-theme-icon");
+      var resetBtn = document.getElementById("crispResetBtn");
+      var icon = btn ? btn.querySelector(".crisp-theme-icon") : null;
       function paint(mode) {
         if (icon) icon.textContent = mode === "dark" ? "☀️" : "🌙";
         var label = mode === "dark" ? "Switch chat to light mode" : "Switch chat to dark mode";
-        btn.setAttribute("aria-label", label);
-        btn.setAttribute("title", label);
+        if (btn) {
+          btn.setAttribute("aria-label", label);
+          btn.setAttribute("title", label);
+        }
       }
       paint(_crispMode);
-      btn.addEventListener("click", function () {
-        _crispMode = _crispMode === "dark" ? "light" : "dark";
-        try { localStorage.setItem("crisp-theme", _crispMode); } catch (e) {}
-        $crisp.push(["config", "color:mode", [_crispMode]]);
-        paint(_crispMode);
-      });
-      function show() { btn.classList.add("is-visible"); }
-      function hide() { btn.classList.remove("is-visible"); }
+      if (btn) {
+        btn.addEventListener("click", function () {
+          _crispMode = _crispMode === "dark" ? "light" : "dark";
+          try { localStorage.setItem("crisp-theme", _crispMode); } catch (e) {}
+          $crisp.push(["config", "color:mode", [_crispMode]]);
+          paint(_crispMode);
+        });
+      }
+      if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+          if (window.confirm("Clear this conversation and start a new one?")) {
+            $crisp.push(["do", "session:reset"]);
+          }
+        });
+      }
+      function show() {
+        if (btn) btn.classList.add("is-visible");
+        if (resetBtn) resetBtn.classList.add("is-visible");
+      }
+      function hide() {
+        if (btn) btn.classList.remove("is-visible");
+        if (resetBtn) resetBtn.classList.remove("is-visible");
+      }
       $crisp.push(["on", "chat:opened", show]);
       $crisp.push(["on", "chat:closed", hide]);
       window.CRISP_READY_TRIGGER = function () {
