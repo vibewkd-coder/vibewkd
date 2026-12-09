@@ -112,9 +112,13 @@
       40%, 60% { transform: translateX(3px); }
     }
 
-    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-    #examples { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: var(--font); max-width: 230px; outline: none; }
-    .toolbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .example-picker { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width: 260px; flex: 0 1 340px; }
+    .example-label { font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.4px; text-transform:uppercase; }
+    #examples { width:100%; min-width:0; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4; font-family: var(--font); outline: none; cursor:pointer; }
+    #examples:focus { border-color: rgba(134,217,174,.35); box-shadow: 0 0 0 3px rgba(134,217,174,.08); }
+    #examples option { color: #111; }
+    .toolbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left:auto; }
     .history-controls { display:inline-flex; gap:6px; align-items:center; flex:0 0 auto; }
     .icon-btn { width:38px; min-width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
     .icon-btn svg { display:block; }
@@ -292,8 +296,8 @@
       .play-page { padding-left: 12px; padding-right: 12px; }
       .card-head { flex-wrap: wrap; }
       .toolbar { align-items: stretch; }
-      #examples { max-width: none; flex: 1 1 180px; }
-      .toolbar-actions { flex: 1 1 auto; }
+      .example-picker { width:100%; max-width:none; flex: 1 1 100%; }
+      .toolbar-actions { flex: 1 1 100%; margin-left:0; }
       .toolbar-actions .primary-btn, .toolbar-actions .ghost-btn { flex: 1; }
     .toolbar-actions .icon-btn { flex: 0 0 38px; }
       .stdin-head { align-items: flex-start; }
@@ -369,15 +373,18 @@
         </div>
 
         <div class="toolbar">
-          <select id="examples" aria-label="Load an example">
-            <option value="">Load example...</option>
-            <option value="hello">Hello world</option>
-            <option value="sum">Add two numbers</option>
-            <option value="table">Multiplication table</option>
-            <option value="sort">Bubble sort</option>
-            <option value="prime">Prime check</option>
-            <option value="pyramid">Star pyramid</option>
-          </select>
+          <label class="example-picker" for="examples">
+            <span class="example-label">Examples</span>
+            <select id="examples" aria-label="Load an example">
+              <option value="">Choose an example...</option>
+              <option value="hello">Hello World</option>
+              <option value="sum">Add Two Numbers</option>
+              <option value="table">Multiplication Table</option>
+              <option value="sort">Bubble Sort</option>
+              <option value="prime">Prime Number Check</option>
+              <option value="pyramid">Star Pyramid</option>
+            </select>
+          </label>
           <div class="toolbar-actions">
             <div class="history-controls" aria-label="History controls">
               <button id="undoBtn" class="ghost-btn icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
