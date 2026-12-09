@@ -303,6 +303,26 @@
     if (next === 'notes') setTimeout(() => notesEl.focus(), 180);
   }
 
+  const contactCard = $('contactCard');
+  const openChat = () => {
+    if (window.$crisp && typeof window.$crisp.push === 'function') {
+      window.$crisp.push(['do', 'chat:open']);
+      return true;
+    }
+    return false;
+  };
+  if (contactCard) {
+    contactCard.addEventListener('click', () => {
+      if (openChat()) return;
+      // Crisp may still be loading — retry briefly
+      let tries = 0;
+      const retry = setInterval(() => {
+        tries += 1;
+        if (openChat() || tries > 10) clearInterval(retry);
+      }, 300);
+    });
+  }
+
   navItems.forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
   });
