@@ -1350,25 +1350,36 @@
       function loadExample(name) {
         const ex = EXAMPLES[name];
         if (!ex) return;
+        clearErrorHighlight();
         codeEl.value = ex.code;
         stdinEl.value = '';
         currentHint = ex.hint || '';
         textMode = false;
         fieldSignature = '';
         visibleThrough = 0;
+        fieldInputs = [];
+        inputOrder = [];
+        fieldBySlot = {};
+        inputFieldsEl.textContent = '';
         stdinSummaryText.textContent = '';
         inputPreview.hidden = true;
         inputPreview.textContent = '';
+        stdinRow.hidden = true;
+        stdinRow.classList.remove('collapsed', 'attention');
+        hideInputErrors();
         save(CODE_KEY, ex.code);
         save(STDIN_KEY, '');
+        codeEl.scrollTop = 0;
+        codeEl.scrollLeft = 0;
         updateGutter();
-        updateInputInfo();
+        renderCodeHighlight();
+        syncCodeScroll();
+        updateInputInfo(false);
         setStatus('Ready', 'idle');
-        metaEl.textContent = 'Nothing run yet';
+        metaEl.textContent = 'Example loaded';
         outEl.textContent = currentHint
-          ? 'This example reads input (' + currentHint + '). Fill in the fields above, then press Run.'
-          : 'Write some code and hit Run.';
-        if (currentHint) setTimeout(() => focusInput(), 60);
+          ? 'Example loaded. It needs input (' + currentHint + '). Press Run — the input panel will open after compile.'
+          : 'Example loaded. Press Run to compile and run it.';
       }
 
       // Restore last session
