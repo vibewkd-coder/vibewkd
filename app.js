@@ -70,6 +70,8 @@
   });
 
   // Clock / greeting
+  const welcomeTitle = $('welcomeTitle');
+  let portalWelcomeActive = false;
   function updateClock() {
     const now = new Date();
     const h = now.getHours();
@@ -90,6 +92,25 @@
   }
   updateClock();
   setInterval(updateClock, 15000);
+
+  // Small welcome animation when arriving from homepage portal
+  try {
+    const enteredFromPortal = sessionStorage.getItem('vibewkd_portal_entered') === '1';
+    if (enteredFromPortal) {
+      sessionStorage.removeItem('vibewkd_portal_entered');
+      if (welcomeTitle && (new URLSearchParams(window.location.search).get('view') || localStorage.getItem('vibewkd_view') || 'home') === 'home') {
+        portalWelcomeActive = true;
+        document.body.classList.add('portal-entered');
+        const original = welcomeTitle.innerHTML;
+        welcomeTitle.innerHTML = '<span class="welcome-pop">Welcome</span><span class="welcome-rest">, <span class="hero-accent">vibecoder</span>.</span>';
+        setTimeout(() => {
+          if (welcomeTitle.querySelector('.welcome-pop')) welcomeTitle.innerHTML = original;
+          document.body.classList.remove('portal-entered');
+          portalWelcomeActive = false;
+        }, 1700);
+      }
+    }
+  } catch (_) {}
 
   // Quote
   footerQuote.textContent = quotes[Math.floor(Math.random() * quotes.length)];
@@ -305,6 +326,8 @@
     ];
 
     let last = -1;
+    let timerId = null;
+
     function pick() {
       if (items.length < 2) return 0;
       let idx = Math.floor(Math.random() * items.length);
@@ -317,7 +340,6 @@
       const it = items[idx];
       if (animate) {
         wrap.classList.remove('is-swapping');
-        // reflow to restart animation
         void wrap.offsetWidth;
         wrap.classList.add('is-swapping');
       }
@@ -328,12 +350,26 @@
       line2El.textContent = it.l2;
     }
 
-    render(pick(), true);
-
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) {
-      setInterval(() => render(pick(), true), 6500);
+    function showRandom(animate) {
+      render(pick(), animate !== false);
     }
+
+    // Refresh on page load (and bfcache restore)
+    showRandom(true);
+    window.addEventListener('pageshow', () => { showRandom(true); });
+
+    // New discovery every 3 to 5 minutes (randomized interval)
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function scheduleNext() {
+      if (reduce) return;
+      const ms = 180000 + Math.floor(Math.random() * 120001); // 3-5 min
+      clearTimeout(timerId);
+      timerId = setTimeout(() => {
+        showRandom(true);
+        scheduleNext();
+      }, ms);
+    }
+    scheduleNext();
   })();
 
   // Nav / views
@@ -356,7 +392,8 @@
       const show = views.includes(next);
       section.classList.toggle('is-hidden', !show);
     });
-    if (heroTitle && viewMeta[next]) heroTitle.innerHTML = viewMeta[next].title;
+    const welcomeAnimating = portalWelcomeActive && next === 'home' && heroTitle && heroTitle.querySelector('.welcome-pop');
+    if (heroTitle && viewMeta[next] && !welcomeAnimating) heroTitle.innerHTML = viewMeta[next].title;
     if (heroSub && viewMeta[next]) heroSub.textContent = viewMeta[next].sub;
     try { localStorage.setItem('vibewkd_view', next); } catch (_) {}
     if (next === 'notes') setTimeout(() => notesEl.focus(), 180);
