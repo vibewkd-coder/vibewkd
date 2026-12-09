@@ -1614,8 +1614,20 @@
         const tail = item.tail || '';
         const next = before + insert + tail + after;
         const cursor = before.length + insert.length - (item.cursorBack || 0);
-        codeEl.value = next;
         codeEl.focus();
+        codeEl.setSelectionRange(w.start, w.end);
+        let inserted = false;
+        try {
+          // Use native editing command so browser undo/redo stack keeps this change.
+          inserted = document.execCommand('insertText', false, insert + tail);
+        } catch (e) {
+          inserted = false;
+        }
+        if (!inserted) {
+          // Fallback
+          codeEl.value = next;
+          codeEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         codeEl.setSelectionRange(cursor, cursor);
         hideSuggestions();
         updateGutter();
