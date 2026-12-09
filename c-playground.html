@@ -44,6 +44,11 @@
     #stdin:focus { border-color: rgba(134, 217, 174, 0.45); }
     .stdin-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
     .stdin-block.attention #stdin { border-color: rgba(255, 148, 148, 0.65); box-shadow: 0 0 0 3px rgba(255, 148, 148, 0.10); animation: shake 0.35s; }
+    .stdin-summary { display: none; }
+    .stdin-block.collapsed .stdin-body { display: none; }
+    .stdin-block.collapsed .stdin-head { margin-bottom: 0; }
+    .stdin-block.collapsed .stdin-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; background: rgba(134, 217, 174, 0.07); border: 1px solid rgba(134, 217, 174, 0.28); border-radius: 10px; padding: 8px 12px; }
+    .stdin-summary-text { font-family: var(--mono); font-size: 12px; color: var(--accent); overflow-wrap: anywhere; }
     .input-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .tok { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-soft); color: var(--muted); }
     .tok.good { color: var(--accent); border-color: rgba(134, 217, 174, 0.35); background: rgba(134, 217, 174, 0.08); }
@@ -112,9 +117,15 @@
             <label for="stdin">stdin</label>
             <span id="inputInfo" class="stdin-info">No input expected</span>
           </div>
-          <textarea id="stdin" rows="3" spellcheck="false" placeholder="One value per line — spaces also work"></textarea>
-          <div id="inputPreview" class="input-preview" hidden></div>
-          <span class="stdin-hint">Programs can’t pause for input — fill this in before running.</span>
+          <div class="stdin-body">
+            <textarea id="stdin" rows="3" spellcheck="false" placeholder="One value per line — spaces also work"></textarea>
+            <div id="inputPreview" class="input-preview" hidden></div>
+            <span class="stdin-hint">Programs can’t pause for input — fill this in before running.</span>
+          </div>
+          <div class="stdin-summary" id="stdinSummary">
+            <span id="stdinSummaryText" class="stdin-summary-text"></span>
+            <button id="editStdinBtn" class="ghost-btn small" type="button">Edit input</button>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -160,6 +171,8 @@
       const stdinRow = document.getElementById('stdinRow');
       const inputInfo = document.getElementById('inputInfo');
       const inputPreview = document.getElementById('inputPreview');
+      const stdinSummaryText = document.getElementById('stdinSummaryText');
+      const editStdinBtn = document.getElementById('editStdinBtn');
       const outEl = document.getElementById('output');
       const metaEl = document.getElementById('meta');
       const statusEl = document.getElementById('status');
@@ -417,9 +430,18 @@
         });
       }
 
-      function updateInputInfo() {
+      function updateInputInfo(forceCollapse) {
         const analysis = analyzeInput(codeEl.value);
         const validation = validateInput(stdinEl.value, analysis);
+        const tokens = inputTokens(stdinEl.value);
+        const needsInput = !!analysis.count || analysis.lineBased;
+
+        stdinRow.hidden = !needsInput;
+        if (!needsInput) {
+          stdinRow.classList.remove('collapsed');
+          return;
+        }
+
         let label = analysis.fields.length
           ? describeFields(analysis.fields)
           : (analysis.count
@@ -430,6 +452,18 @@
         inputInfo.classList.toggle('bad', !!analysis.count && !validation.ok);
         inputInfo.classList.toggle('good', !!analysis.count && validation.ok && !!stdinEl.value.trim());
         renderInputPreview(analysis.fields, analysis.count ? validation : null);
+
+        const complete = analysis.count
+          ? (validation.ok && tokens.length >= analysis.count)
+          : !!stdinEl.value.trim();
+        const focused = !forceCollapse && document.activeElement === stdinEl;
+        stdinRow.classList.toggle('collapsed', complete && !focused);
+
+        if (complete) {
+          stdinSummaryText.textContent = analysis.fields.length
+            ? 'Input ready: ' + summarizeInput(analysis.fields, tokens)
+            : 'Input ready: ' + stdinEl.value.trim().replace(/\s+/g, ' ');
+        }
       }
 
       const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
@@ -611,6 +645,8 @@
           return;
         }
 
+        updateInputInfo(true);
+
         runBtn.disabled = true;
         setStatus('Running…', 'busy');
         metaEl.textContent = 'Sending to GCC…';
@@ -684,6 +720,12 @@
         save(STDIN_KEY, stdinEl.value);
         stdinRow.classList.remove('attention');
         updateInputInfo();
+      });
+      stdinEl.addEventListener('focus', () => stdinRow.classList.remove('collapsed'));
+      stdinEl.addEventListener('blur', () => setTimeout(() => updateInputInfo(), 0));
+      editStdinBtn.addEventListener('click', () => {
+        stdinRow.classList.remove('collapsed');
+        stdinEl.focus();
       });
 
       codeEl.addEventListener('keydown', (e) => {
