@@ -419,7 +419,7 @@ body[data-theme="light"] .panel:hover { border-color: rgba(31,41,55,0.12); }
 body[data-theme="light"] .link-card:hover { background: #f6f9fc; border-color: #c9d8e8; box-shadow: 0 10px 24px rgba(30,40,60,0.06); }
 .link-card:active { transform: translateY(-1px); }
 .link-card.as-button { width: 100%; cursor: pointer; text-align: left; font: inherit; }
-.contact-card { grid-column: 1 / -1; border-color: rgba(134,217,174,0.22); }
+.contact-card { border-color: rgba(134,217,174,0.22); }
 .contact-card:hover { border-color: rgba(134,217,174,0.45); }
 .link-icon {
   width: 42px; height: 42px; flex: 0 0 42px;

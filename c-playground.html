@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C Playground | vibewkd</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237EF0BE'/%3E%3Cstop offset='55%25' stop-color='%238BC7FF'/%3E%3Cstop offset='100%25' stop-color='%23C7A6FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect rx='16' width='64' height='64' fill='%231E2024'/%3E%3Ccircle cx='32' cy='32' r='22.5' stroke='url(%23g)' stroke-opacity='.38' stroke-width='1.6' fill='none'/%3E%3Cpath d='M16.5 28 L11.5 32 L16.5 36' stroke='%238BE7BC' stroke-opacity='.75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M47.5 28 L52.5 32 L47.5 36' stroke='%23A7C8FF' stroke-opacity='.8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M20 20 L32 45 L44 20' stroke='url(%23g)' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='32' cy='45' r='2.8' fill='%238BE7BC'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .play-page { max-width: 1120px; margin: 0 auto; padding: 36px 24px 56px; position: relative; z-index: 1; }
+    .back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; margin-bottom: 26px; transition: color var(--transition); }
+    .back:hover { color: var(--text); }
+    .play-head { margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .play-head h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); letter-spacing: -1.4px; line-height: 1.03; }
+    .play-head .sub { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
+
+    .play-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 18px; align-items: start; }
+    .play-card { border: 1px solid var(--line-soft); border-radius: 18px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-soft); padding: 16px; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .card-head h2 { margin: 0; font-size: 16px; letter-spacing: -0.2px; }
+    .card-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+    .status { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-soft); color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+    .status[data-state="busy"] { color: var(--warm); border-color: rgba(242, 192, 120, 0.35); background: rgba(242, 192, 120, 0.08); }
+    .status[data-state="ok"] { color: var(--accent); border-color: rgba(134, 217, 174, 0.35); background: rgba(134, 217, 174, 0.08); }
+    .status[data-state="err"] { color: var(--danger); border-color: rgba(255, 148, 148, 0.35); background: rgba(255, 148, 148, 0.08); }
+
+    .editor { display: flex; height: 360px; border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.28); }
+    .gutter { margin: 0; padding: 12px 8px; width: 46px; flex: 0 0 46px; overflow: hidden; text-align: right; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: #5c6673; background: rgba(0, 0, 0, 0.18); user-select: none; }
+    #code { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #e8eef6; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto; }
+    #code::selection { background: rgba(134, 217, 174, 0.28); }
+
+    .stdin-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .stdin-row label { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    #stdin { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); border-radius: 10px; color: var(--text); font-family: var(--mono); font-size: 12.5px; padding: 9px 12px; outline: none; transition: border-color var(--transition); }
+    #stdin:focus { border-color: rgba(134, 217, 174, 0.45); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    #examples { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line-soft); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: var(--font); max-width: 230px; outline: none; }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ghost-btn.small { padding: 6px 10px; font-size: 12px; }
+
+    .output { margin: 0; min-height: 300px; max-height: 480px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: #d9e3ee; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px; }
+    .powered { margin: 10px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
+
+    .play-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line-soft); }
+    .footer-credit strong { color: var(--text); font-weight: 600; }
+
+    @media (max-width: 860px) {
+      .play-grid { grid-template-columns: 1fr; }
+      .editor { height: 320px; }
+      .output { min-height: 180px; }
+      .play-footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main class="play-page">
+    <a class="back" href="index.html">← Back to dashboard</a>
+
+    <header class="play-head">
+      <p class="eyebrow">Student tools</p>
+      <h1>C Playground</h1>
+      <p class="sub">Write C, compile it with GCC, and run it right here — nothing to install.</p>
+    </header>
+
+    <div class="play-grid">
+      <section class="play-card">
+        <div class="card-head">
+          <div>
+            <h2>main.c</h2>
+            <p>Ctrl + Enter to run</p>
+          </div>
+          <span id="status" class="status" data-state="idle">Ready</span>
+        </div>
+
+        <div class="editor">
+          <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
+          <textarea id="code" aria-label="C source code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+        </div>
+
+        <div class="stdin-row">
+          <label for="stdin">stdin</label>
+          <input id="stdin" type="text" placeholder="input for scanf / getchar (optional)">
+        </div>
+
+        <div class="toolbar">
+          <select id="examples" aria-label="Load an example">
+            <option value="">Load example…</option>
+            <option value="hello">Hello world</option>
+            <option value="sum">Add two numbers</option>
+            <option value="table">Multiplication table</option>
+            <option value="sort">Bubble sort</option>
+            <option value="prime">Prime check</option>
+            <option value="pyramid">Star pyramid</option>
+          </select>
+          <div class="toolbar-actions">
+            <button id="resetBtn" class="ghost-btn" type="button">Reset</button>
+            <button id="runBtn" class="primary-btn" type="button">Run ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="play-card out-card">
+        <div class="card-head">
+          <div>
+            <h2>Output</h2>
+            <p id="meta">Nothing run yet</p>
+          </div>
+          <button id="clearBtn" class="ghost-btn small" type="button">Clear</button>
+        </div>
+        <pre id="output" class="output">Write some code and hit Run.</pre>
+        <p class="powered">GCC via Compiler Explorer</p>
+      </section>
+    </div>
+
+    <footer class="play-footer">
+      <span>Made for <strong>vibewkd</strong> · BSc CS &amp; IT</span>
+      <span class="footer-credit">Built by <strong>wkd studios🔥</strong></span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const codeEl = document.getElementById('code');
+      const stdinEl = document.getElementById('stdin');
+      const outEl = document.getElementById('output');
+      const metaEl = document.getElementById('meta');
+      const statusEl = document.getElementById('status');
+      const runBtn = document.getElementById('runBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const examplesEl = document.getElementById('examples');
+      const gutter = document.getElementById('gutter');
+
+      const CACHE_KEY = 'wkd_gcc_id';
+      const CODE_KEY = 'wkd_c_code';
+      const STDIN_KEY = 'wkd_c_stdin';
+
+      const EXAMPLES = {
+        hello: {
+          stdin: '',
+          code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, vibewkd!\\n");\n    return 0;\n}\n'
+        },
+        sum: {
+          stdin: '12 30',
+          code: '#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    printf("Enter two numbers: ");\n    scanf("%d %d", &a, &b);\n    printf("Sum = %d\\n", a + b);\n    return 0;\n}\n'
+        },
+        table: {
+          stdin: '7',
+          code: '#include <stdio.h>\n\nint main(void) {\n    int n;\n    printf("Table of: ");\n    scanf("%d", &n);\n    for (int i = 1; i <= 10; i++)\n        printf("%d x %2d = %3d\\n", n, i, n * i);\n    return 0;\n}\n'
+        },
+        sort: {
+          stdin: '',
+          code: '#include <stdio.h>\n\nint main(void) {\n    int a[] = {5, 2, 9, 1, 6, 3};\n    int n = sizeof(a) / sizeof(a[0]);\n\n    for (int i = 0; i < n - 1; i++)\n        for (int j = 0; j < n - 1 - i; j++)\n            if (a[j] > a[j + 1]) {\n                int t = a[j];\n                a[j] = a[j + 1];\n                a[j + 1] = t;\n            }\n\n    for (int i = 0; i < n; i++)\n        printf("%d ", a[i]);\n    putchar(\'\\n\');\n    return 0;\n}\n'
+        },
+        prime: {
+          stdin: '97',
+          code: '#include <stdio.h>\n\nint isPrime(int n) {\n    if (n < 2) return 0;\n    for (int i = 2; i * i <= n; i++)\n        if (n % i == 0) return 0;\n    return 1;\n}\n\nint main(void) {\n    int n;\n    printf("Check number: ");\n    scanf("%d", &n);\n    printf("%d is %s\\n", n, isPrime(n) ? "prime" : "not prime");\n    return 0;\n}\n'
+        },
+        pyramid: {
+          stdin: '5',
+          code: '#include <stdio.h>\n\nint main(void) {\n    int rows;\n    printf("Rows: ");\n    scanf("%d", &rows);\n\n    for (int i = 1; i <= rows; i++) {\n        for (int s = 0; s < rows - i; s++) putchar(\' \');\n        for (int j = 0; j < 2 * i - 1; j++) putchar(\'*\');\n        putchar(\'\\n\');\n    }\n    return 0;\n}\n'
+        }
+      };
+
+      let compilerId = null;
+
+      const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
+      const textOf = (parts) => (parts || []).map((p) => p.text || '').join('');
+      const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+      function setStatus(text, state) {
+        statusEl.textContent = text;
+        statusEl.dataset.state = state;
+      }
+
+      function updateGutter() {
+        const lines = codeEl.value.split('\n').length;
+        if (gutter.dataset.count === String(lines) && gutter.textContent) {
+          gutter.scrollTop = codeEl.scrollTop;
+          return;
+        }
+        gutter.dataset.count = String(lines);
+        gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+        gutter.scrollTop = codeEl.scrollTop;
+      }
+
+      async function pickCompiler() {
+        if (compilerId) return compilerId;
+        try {
+          const cached = JSON.parse(load(CACHE_KEY) || 'null');
+          if (cached && cached.id && Date.now() - cached.ts < 86400000) {
+            compilerId = cached.id;
+            return compilerId;
+          }
+        } catch (e) {}
+
+        const res = await fetch('https://godbolt.org/api/compilers/c', {
+          headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) throw new Error('Compiler service unavailable (' + res.status + ')');
+
+        const list = await res.json();
+        const gcc = list
+          .filter((c) => /^cg\d+$/.test(c.id) && /^x86-64 gcc/.test(c.name))
+          .sort((a, b) => parseFloat(b.semver) - parseFloat(a.semver));
+
+        if (!gcc.length) throw new Error('No C compiler found');
+        compilerId = gcc[0].id;
+        save(CACHE_KEY, JSON.stringify({ id: compilerId, ts: Date.now() }));
+        return compilerId;
+      }
+
+      function render(data, ms) {
+        const chunks = [];
+        const diag = stripAnsi(textOf(data.stderr)).trim();
+        if (diag) chunks.push(diag);
+
+        const exec = data.execResult;
+        if (!exec) {
+          chunks.push('— compilation failed');
+          outEl.textContent = chunks.join('\n\n');
+          setStatus('Compile error', 'err');
+          metaEl.textContent = 'No program was run';
+          return;
+        }
+
+        const out = stripAnsi(textOf(exec.stdout));
+        const err = stripAnsi(textOf(exec.stderr));
+        if (out) chunks.push(out.replace(/\s+$/, ''));
+        if (err) chunks.push('[stderr]\n' + err.replace(/\s+$/, ''));
+        if (!out && !err) chunks.push('(no output)');
+        chunks.push('— exited with code ' + exec.code + ' · ' + Math.round(ms) + ' ms');
+
+        outEl.textContent = chunks.join('\n\n');
+        const ok = exec.code === 0;
+        setStatus(ok ? 'Success' : 'Runtime error', ok ? 'ok' : 'err');
+        metaEl.textContent = ok ? 'Ran in ' + Math.round(ms) + ' ms' : 'Exit code ' + exec.code;
+      }
+
+      async function run() {
+        if (runBtn.disabled) return;
+        runBtn.disabled = true;
+        setStatus('Running…', 'busy');
+        metaEl.textContent = 'Sending to GCC…';
+        outEl.textContent = '';
+
+        const started = performance.now();
+        try {
+          const id = await pickCompiler();
+          const payload = {
+            source: codeEl.value,
+            options: {
+              userArguments: '',
+              filters: { execute: true },
+              executeParameters: { args: [], stdin: stdinEl.value }
+            }
+          };
+
+          const res = await fetch('https://godbolt.org/api/compiler/' + encodeURIComponent(id) + '/compile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) throw new Error('Compile request failed (' + res.status + ')');
+          render(await res.json(), performance.now() - started);
+        } catch (e) {
+          outEl.textContent = '⚠ ' + e.message + '\n\nCheck your connection and try again.';
+          setStatus('Error', 'err');
+          metaEl.textContent = 'Request failed';
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+
+      function loadExample(name) {
+        const ex = EXAMPLES[name];
+        if (!ex) return;
+        codeEl.value = ex.code;
+        stdinEl.value = ex.stdin;
+        save(CODE_KEY, ex.code);
+        save(STDIN_KEY, ex.stdin);
+        updateGutter();
+        setStatus('Ready', 'idle');
+        metaEl.textContent = 'Nothing run yet';
+        outEl.textContent = 'Write some code and hit Run.';
+      }
+
+      // Restore last session
+      const savedCode = load(CODE_KEY);
+      codeEl.value = savedCode !== null ? savedCode : EXAMPLES.hello.code;
+      stdinEl.value = load(STDIN_KEY) || '';
+
+      updateGutter();
+
+      codeEl.addEventListener('input', () => {
+        updateGutter();
+        save(CODE_KEY, codeEl.value);
+      });
+      codeEl.addEventListener('scroll', () => { gutter.scrollTop = codeEl.scrollTop; });
+      stdinEl.addEventListener('input', () => save(STDIN_KEY, stdinEl.value));
+
+      codeEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          run();
+          return;
+        }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = codeEl.selectionStart;
+          const end = codeEl.selectionEnd;
+          codeEl.value = codeEl.value.slice(0, start) + '  ' + codeEl.value.slice(end);
+          codeEl.selectionStart = codeEl.selectionEnd = start + 2;
+          updateGutter();
+          save(CODE_KEY, codeEl.value);
+        }
+      });
+
+      stdinEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          run();
+        }
+      });
+
+      runBtn.addEventListener('click', run);
+      resetBtn.addEventListener('click', () => loadExample('hello'));
+      clearBtn.addEventListener('click', () => {
+        outEl.textContent = '';
+        metaEl.textContent = 'Nothing run yet';
+        setStatus('Ready', 'idle');
+      });
+      examplesEl.addEventListener('change', () => {
+        loadExample(examplesEl.value);
+        examplesEl.value = '';
+      });
+    })();
+  </script>
+</body>
+</html>
