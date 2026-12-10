@@ -46,7 +46,7 @@
     #codeHL .tok-com { color: #7f8b99; font-style: italic; }
     #codeHL .tok-pre { color: #86e8a8; }
     #codeHL .tok-fn { color: #8ecbff; }
-    #code { position: relative; z-index: 2; width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; resize: none; margin: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: #86e8a8; }
+    #code { position: relative; z-index: 2; width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; resize: none; margin: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: #86e8a8; touch-action: manipulation; }
     #code::selection { background: rgba(134, 217, 174, 0.22); }
     #code::-moz-selection { background: rgba(134, 217, 174, 0.22); }
     #code::selection { background: rgba(134, 217, 174, 0.28); }
@@ -288,9 +288,9 @@
       .play-footer { flex-direction: column; }
     }
     @media (max-width: 640px) {
-      #code, .gutter { font-size: 16px; line-height: 1.7; }
+      #code, #codeHL, .gutter { font-size: 16px; line-height: 1.7; }
       .gutter { width: 42px; flex-basis: 42px; padding-left: 4px; padding-right: 6px; }
-      #stdin, .input-fields input { font-size: 16px; }
+      #stdin, .input-fields input, #examples { font-size: 16px; }
     }
     @media (max-width: 560px) {
       .play-page { padding-left: 12px; padding-right: 12px; }
