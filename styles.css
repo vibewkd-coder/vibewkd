@@ -990,3 +990,7 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 .app.sidebar-collapsed .sidebar-toggle{align-self:center;}
 .app.sidebar-collapsed .sidebar-footer{align-items:center;}
 .app.sidebar-collapsed .sidebar-toggle{width:40px !important; padding:0 !important;}
+.sidebar-footer{align-items:stretch;}
+.sidebar-toggle{align-self:flex-start !important; margin-top:10px;}
+.app.sidebar-collapsed .sidebar-footer{align-items:center;}
+.app.sidebar-collapsed .sidebar-toggle{align-self:center !important;}
