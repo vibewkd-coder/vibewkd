@@ -408,6 +408,10 @@
         wrap.classList.remove('is-swapping');
         void wrap.offsetWidth;
         wrap.classList.add('is-swapping');
+        clearTimeout(render._swapTimer);
+        render._swapTimer = setTimeout(() => wrap.classList.remove('is-swapping'), 750);
+      } else {
+        wrap.classList.remove('is-swapping');
       }
       iconEl.textContent = it.icon;
       metaEl.textContent = it.meta;
