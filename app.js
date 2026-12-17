@@ -504,4 +504,32 @@
   let initialView = 'home';
   try { initialView = localStorage.getItem('vibewkd_view') || 'home'; } catch (_) {}
   setView(initialView);
+
+  // Click fire sparkles (small playful effect)
+  function spawnClickSpark(x, y) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = document.createElement('div');
+    root.className = 'click-spark';
+    root.style.left = x + 'px';
+    root.style.top = y + 'px';
+    const count = 10;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('i');
+      if (i % 3 === 0) p.className = 's2';
+      if (i % 4 === 0) p.className = 's3';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5);
+      const dist = 10 + Math.random() * 18;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist - (6 + Math.random() * 10) + 'px');
+      p.style.animationDelay = (Math.random() * 0.03) + 's';
+      root.appendChild(p);
+    }
+    document.body.appendChild(root);
+    setTimeout(() => root.remove(), 800);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    spawnClickSpark(e.clientX, e.clientY);
+  }, { passive: true });
+
 })();

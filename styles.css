@@ -949,3 +949,13 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
   #crispThemeToggle { right: 78px; }
   #crispResetBtn { right: 128px; }
 }
+/* Click fire sparkles */
+.click-spark{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9999;}
+.click-spark i{position:absolute;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#fff7b1 0%,#ffbf5f 35%,#ff6a3d 70%,rgba(255,80,40,0) 100%);box-shadow:0 0 8px rgba(255,170,70,.9),0 0 14px rgba(255,90,40,.55);transform:translate(-50%,-50%);animation:sparkPop .7s cubic-bezier(.2,.8,.2,1) forwards;}
+.click-spark i.s2{width:4px;height:4px;filter:blur(.2px);}
+.click-spark i.s3{width:3px;height:3px;background:radial-gradient(circle,#fffbe0 0%,#ffd27a 45%,rgba(255,140,60,0) 100%);}
+@keyframes sparkPop{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);}
+}
+@media (prefers-reduced-motion: reduce){.click-spark{display:none!important;}}
