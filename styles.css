@@ -999,3 +999,11 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 .theme-fire{font-size:16px; line-height:1; letter-spacing:2px; filter: drop-shadow(0 0 6px rgba(255,140,60,.35));}
 .app.sidebar-collapsed .theme-row{justify-content:center;}
 .app.sidebar-collapsed .theme-fire{display:none;}
+
+/* footer layout: toggle pinned to bottom */
+.sidebar-footer{margin-top:auto; display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height: 140px;}
+.sidebar-toggle{margin-top:auto !important; align-self:flex-start !important;}
+.app.sidebar-collapsed .sidebar-footer{align-items:center; min-height: 140px;}
+.app.sidebar-collapsed .sidebar-toggle{align-self:center !important; margin-top:auto !important;}
+.app.sidebar-collapsed #themeBtn{font-size:0; line-height:1; width:40px; padding:10px 0;}
+.app.sidebar-collapsed #themeBtn::before{content:'◐'; font-size:16px; line-height:1;}
