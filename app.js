@@ -505,6 +505,26 @@
   try { initialView = localStorage.getItem('vibewkd_view') || 'home'; } catch (_) {}
   setView(initialView);
 
+
+  // Collapsible sidebar (desktop)
+  const sidebarToggle = $('sidebarToggle');
+  const appEl = document.querySelector('.app');
+  function setSidebarCollapsed(collapsed) {
+    if (!appEl || !sidebarToggle) return;
+    appEl.classList.toggle('sidebar-collapsed', collapsed);
+    sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+    sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    const txt = sidebarToggle.querySelector('.sidebar-toggle-text');
+    if (txt) txt.textContent = collapsed ? 'Expand' : 'Collapse';
+    try { localStorage.setItem('vibewkd_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+  }
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', () => setSidebarCollapsed(!appEl.classList.contains('sidebar-collapsed')));
+    let savedCollapsed = false;
+    try { savedCollapsed = localStorage.getItem('vibewkd_sidebar_collapsed') === '1'; } catch (_) {}
+    setSidebarCollapsed(savedCollapsed);
+  }
   // Click fire sparkles (small playful effect)
   function spawnClickSpark(x, y) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
