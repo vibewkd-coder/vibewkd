@@ -307,23 +307,44 @@
     const line1El = $('liveLine1');
     const line2El = $('liveLine2');
     const wrap = panel ? panel.closest('.live-panel') : null;
-    if (!panel || !iconEl || !metaEl || !nameEl || !line1El || !line2El || !wrap) return;
+    const imgEl = $('liveImage');
+    if (!panel || !iconEl || !metaEl || !nameEl || !line1El || !line2El || !wrap || !imgEl) return;
+
+    // Emoji written as code points so they survive any file encoding.
+    const ICON = {
+      saturn: String.fromCodePoint(0x1FA90),
+      nebula: String.fromCodePoint(0x1F30C),
+      comet: String.fromCodePoint(0x2604, 0xFE0F),
+      elephant: String.fromCodePoint(0x1F418),
+      wolf: String.fromCodePoint(0x1F43A),
+      eagle: String.fromCodePoint(0x1F985),
+      owl: String.fromCodePoint(0x1F989),
+      sunflower: String.fromCodePoint(0x1F33B),
+      cactus: String.fromCodePoint(0x1F335),
+      wave: String.fromCodePoint(0x1F30A),
+      volcano: String.fromCodePoint(0x1F30B),
+      forest: String.fromCodePoint(0x1F332),
+      butterfly: String.fromCodePoint(0x1F98B),
+    };
+    const photo = (file) => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=320';
 
     const items = [
-      { meta: 'Space', icon: '??', name: 'Saturn', l1: 'A giant planet wrapped in icy rings.', l2: 'Its storms move faster than sound.' },
-      { meta: 'Space', icon: '??', name: 'Orion Nebula', l1: 'A glowing nursery where new stars are born.', l2: 'Light from it travels for 1,344 years.' },
-      { meta: 'Space', icon: '??', name: 'Comet', l1: 'A frozen traveler from the outer solar system.', l2: 'Its tail always points away from the Sun.' },
-      { meta: 'Animal', icon: '??', name: 'Elephant', l1: 'Gentle giant with a powerful memory.', l2: 'It can recognize itself in a mirror.' },
-      { meta: 'Animal', icon: '??', name: 'Wolf', l1: 'A smart pack hunter with strong bonds.', l2: 'Howls help the pack stay connected.' },
-      { meta: 'Bird', icon: '??', name: 'Eagle', l1: 'Sharp-eyed hunter of open skies.', l2: 'It can spot prey from far above.' },
-      { meta: 'Bird', icon: '??', name: 'Owl', l1: 'Silent flier of the night.', l2: 'Its head can turn an incredible range.' },
-      { meta: 'Plant', icon: '??', name: 'Sunflower', l1: 'Bright bloom that follows the light.', l2: 'Its seeds spiral in a golden pattern.' },
-      { meta: 'Plant', icon: '??', name: 'Cactus', l1: 'Desert survivor built to store water.', l2: 'Spines protect it from heat and animals.' },
-      { meta: 'Nature', icon: '??', name: 'Ocean Wave', l1: 'Wind and water dancing together.', l2: 'Waves shape coastlines over time.' },
-      { meta: 'Nature', icon: '??', name: 'Volcano', l1: 'Earth?s pressure turning into fire.', l2: 'It can create new land as lava cools.' },
-      { meta: 'Nature', icon: '??', name: 'Pine Forest', l1: 'A quiet green world of tall trees.', l2: 'Forests help clean the air we breathe.' },
-      { meta: 'Nature', icon: '??', name: 'Butterfly', l1: 'A tiny flyer with painted wings.', l2: 'It begins life as a crawling caterpillar.' }
+      { meta: 'Space', icon: ICON.saturn, name: 'Saturn', l1: 'A giant planet wrapped in icy rings.', l2: 'Its storms move faster than sound.', img: photo('Saturn_during_Equinox.jpg'), alt: 'Saturn during equinox' },
+      { meta: 'Space', icon: ICON.nebula, name: 'Orion Nebula', l1: 'A glowing nursery where new stars are born.', l2: 'Light from it travels for 1,344 years.', img: photo('Orion_Nebula.jpg'), alt: 'Orion Nebula' },
+      { meta: 'Space', icon: ICON.comet, name: 'Comet', l1: 'A frozen traveler from the outer solar system.', l2: 'Its tail always points away from the Sun.', img: photo('Comet_Hale-Bopp.jpg'), alt: 'Comet Hale-Bopp' },
+      { meta: 'Animal', icon: ICON.elephant, name: 'Elephant', l1: 'Gentle giant with a powerful memory.', l2: 'It can recognize itself in a mirror.', img: photo('African_elephant.jpg'), alt: 'African elephant' },
+      { meta: 'Animal', icon: ICON.wolf, name: 'Wolf', l1: 'A smart pack hunter with strong bonds.', l2: 'Howls help the pack stay connected.', img: photo('Grey_wolf.jpg'), alt: 'Grey wolf' },
+      { meta: 'Bird', icon: ICON.eagle, name: 'Eagle', l1: 'Sharp-eyed hunter of open skies.', l2: 'It can spot prey from far above.', img: photo('Eagle.jpg'), alt: 'Eagle' },
+      { meta: 'Bird', icon: ICON.owl, name: 'Owl', l1: 'Silent flier of the night.', l2: 'Its head can turn an incredible range.', img: photo('Barn_owl_-_Tyto_alba.jpg'), alt: 'Barn owl' },
+      { meta: 'Plant', icon: ICON.sunflower, name: 'Sunflower', l1: 'Bright bloom that follows the light.', l2: 'Its seeds spiral in a golden pattern.', img: photo('Sunflower.jpg'), alt: 'Sunflower' },
+      { meta: 'Plant', icon: ICON.cactus, name: 'Cactus', l1: 'Desert survivor built to store water.', l2: 'Spines protect it from heat and animals.', img: photo('Cactus.jpg'), alt: 'Cactus' },
+      { meta: 'Nature', icon: ICON.wave, name: 'Ocean Wave', l1: 'Wind and water dancing together.', l2: 'Waves shape coastlines over time.', img: photo('Wave.jpg'), alt: 'Ocean wave' },
+      { meta: 'Nature', icon: ICON.volcano, name: 'Volcano', l1: "Earth's pressure turning into fire.", l2: 'It can create new land as lava cools.', img: photo('Volcano.jpg'), alt: 'Volcano' },
+      { meta: 'Nature', icon: ICON.forest, name: 'Pine Forest', l1: 'A quiet green world of tall trees.', l2: 'Forests help clean the air we breathe.', img: photo('Pine_forest.jpg'), alt: 'Pine forest' },
+      { meta: 'Nature', icon: ICON.butterfly, name: 'Butterfly', l1: 'A tiny flyer with painted wings.', l2: 'It begins life as a crawling caterpillar.', img: photo('Butterfly.jpg'), alt: 'Butterfly' }
     ];
+
+    const FALLBACK_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1d3a34"/><stop offset="1" stop-color="#243b52"/></linearGradient></defs><rect width="320" height="200" fill="url(#g)"/><circle cx="160" cy="100" r="26" fill="none" stroke="#86d9ae" stroke-width="2" opacity=".7"/><path d="M160 84v32M144 100h32" stroke="#86d9ae" stroke-width="2" stroke-linecap="round"/></svg>');
 
     let last = -1;
     let timerId = null;
