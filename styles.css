@@ -899,7 +899,7 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
   .brand-name { font-size: 20px; }
 }
 @media (max-width: 380px) {
-  .nav-icon { display: none; }
+  .nav-icon { width: 20px; min-width:20px; height:20px; font-size:14px; }
   .brand-name { font-size: 18px; }
 }
 @media (min-width: 1800px) {
@@ -1015,3 +1015,7 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 .sidebar-footer{margin-top:12px !important;}
 /* keep footer bottom in collapsed mode */
 .app.sidebar-collapsed .sidebar-footer{margin-top:auto !important;}
+.nav-item{align-items:center;}
+.nav-icon{flex:0 0 22px;}
+.app.sidebar-collapsed .nav-icon{width:22px; height:22px; font-size:16px;}
+.app.sidebar-collapsed .nav-item{gap:0;}
