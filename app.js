@@ -351,9 +351,9 @@
       { meta: 'Animal', icon: String.fromCodePoint(0x1F43C), name: 'Panda', l1: 'A bamboo lover with a gentle vibe.', l2: 'Pandas spend most of the day eating.', img: photo('Grosser_Panda.JPG'), alt: 'Panda' },
       { meta: 'Nature', icon: String.fromCodePoint(0x1F305), name: 'Sunrise', l1: 'A fresh start painted across the sky.', l2: 'Every sunrise is a new chance.', img: photo('Sunrise_over_the_sea.jpg'), alt: 'Sunrise' },
       { meta: 'Nature', icon: String.fromCodePoint(0x1F308), name: 'Rainbow', l1: 'Light split into colors by raindrops.', l2: 'A rainbow is actually a full circle.', img: photo('Double-alaskan-rainbow.jpg'), alt: 'Rainbow' },
-      { meta: 'Nature', icon: String.fromCodePoint(0x1F30B), name: 'Aurora', l1: 'Dancing lights near the poles.', l2: 'Solar wind paints the sky green and purple.', img: photo('Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg'), alt: 'Aurora borealis' },
+      { meta: 'Nature', icon: String.fromCodePoint(0x2728), name: 'Aurora', l1: 'Dancing lights near the poles.', l2: 'Solar wind paints the sky green and purple.', img: photo('Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg'), alt: 'Aurora borealis' },
       { meta: 'Nature', icon: String.fromCodePoint(0x1F33A), name: 'Hibiscus', l1: 'A tropical bloom with bold color.', l2: 'Its flowers can be as wide as a hand.', img: photo('Hibiscus_flower_Taiwan.jpg'), alt: 'Hibiscus flower' },
-      { meta: 'Animal', icon: String.fromCodePoint(0x1F98B), name: 'Jellyfish', l1: 'A drifting glow in the ocean.', l2: 'Some jellyfish can glow in the dark.', img: photo('Jelly_cc11.jpg'), alt: 'Jellyfish' },
+      { meta: 'Animal', icon: String.fromCodePoint(0x1FABC), name: 'Jellyfish', l1: 'A drifting glow in the ocean.', l2: 'Some jellyfish can glow in the dark.', img: photo('Jelly_cc11.jpg'), alt: 'Jellyfish' },
       { meta: 'Space', icon: String.fromCodePoint(0x1F320), name: 'Milky Way', l1: 'Our home galaxy full of stars.', l2: 'It holds hundreds of billions of stars.', img: photo('ESO-VLT-Laser-phot-33a-07.jpg'), alt: 'Milky Way' }
     ];
 
