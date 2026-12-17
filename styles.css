@@ -994,3 +994,8 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 .sidebar-toggle{align-self:flex-start !important; margin-top:10px;}
 .app.sidebar-collapsed .sidebar-footer{align-items:center;}
 .app.sidebar-collapsed .sidebar-toggle{align-self:center !important;}
+.theme-row{display:flex; align-items:center; gap:10px; width:100%;}
+.theme-row #themeBtn{flex:0 0 auto;}
+.theme-fire{font-size:16px; line-height:1; letter-spacing:2px; filter: drop-shadow(0 0 6px rgba(255,140,60,.35));}
+.app.sidebar-collapsed .theme-row{justify-content:center;}
+.app.sidebar-collapsed .theme-fire{display:none;}
