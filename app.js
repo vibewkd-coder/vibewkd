@@ -348,8 +348,12 @@
       nameEl.textContent = it.name;
       line1El.textContent = it.l1;
       line2El.textContent = it.l2;
-      if (imgEl && it.img) {
+      if (it.img) {
         imgEl.alt = it.alt || it.name;
+        imgEl.onerror = () => {
+          imgEl.onerror = null;
+          imgEl.src = FALLBACK_IMG;
+        };
         if (imgEl.getAttribute('src') !== it.img) imgEl.src = it.img;
       }
     }
