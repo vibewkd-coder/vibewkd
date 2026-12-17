@@ -1000,10 +1000,13 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 .app.sidebar-collapsed .theme-row{justify-content:center;}
 .app.sidebar-collapsed .theme-fire{display:none;}
 
-/* footer layout: toggle pinned to bottom */
-.sidebar-footer{margin-top:auto; display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height: 140px;}
-.sidebar-toggle{margin-top:auto !important; align-self:flex-start !important;}
-.app.sidebar-collapsed .sidebar-footer{align-items:center; min-height: 140px;}
-.app.sidebar-collapsed .sidebar-toggle{align-self:center !important; margin-top:auto !important;}
+/* footer layout */
+.sidebar-footer{margin-top:auto; display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height:0 !important;}
+.sidebar-toggle{margin-top:6px !important; align-self:flex-start !important;}
+.app.sidebar-collapsed .sidebar-footer{align-items:center;}
+.app.sidebar-collapsed .sidebar-toggle{align-self:center !important; margin-top:6px !important;}
 .app.sidebar-collapsed #themeBtn{font-size:0; line-height:1; width:40px; padding:10px 0;}
 .app.sidebar-collapsed #themeBtn::before{content:'◐'; font-size:16px; line-height:1;}
+/* fix sidebar spacing */
+.sidebar-footer{min-height:0 !important; gap:12px;}
+.sidebar-card{margin-top:0;}
