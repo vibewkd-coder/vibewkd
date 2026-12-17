@@ -1013,3 +1013,5 @@ body[data-theme="light"] .footer-quote { color: #7a8696; }
 /* place student card above footer */
 .sidebar-card{margin-top:auto !important;}
 .sidebar-footer{margin-top:12px !important;}
+/* keep footer bottom in collapsed mode */
+.app.sidebar-collapsed .sidebar-footer{margin-top:auto !important;}
