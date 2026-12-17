@@ -441,10 +441,15 @@ body[data-theme="light"] .clock-card { background: rgba(255,255,255,0.82); }
 .live-image{
   width:100%; height:100%; display:block; object-fit:cover;
   filter:saturate(.9) contrast(1.02) brightness(.92);
-  transform:scale(1.01);
-  transition: transform .5s ease, opacity .35s ease;
+  transform:scale(1);
+  opacity:1;
+  transition: transform .8s cubic-bezier(.22,.9,.2,1), opacity .6s ease, filter .6s ease;
 }
-.live-panel.is-swapping .live-image{ transform:scale(1.04); }
+.live-panel.is-swapping .live-image{
+  opacity:0;
+  transform:scale(1.06);
+  filter:saturate(.7) brightness(.8) blur(2px);
+}
 .live-icon-wrap{
   width:64px; height:64px; flex:0 0 auto;
   position:relative; display:grid; place-items:center;
@@ -490,11 +495,12 @@ body[data-theme="light"] .clock-card { background: rgba(255,255,255,0.82); }
 /* swap animation */
 .live-panel.is-swapping .live-icon-wrap,
 .live-panel.is-swapping .live-copy{
-  animation: liveSwap .45s ease;
+  animation: liveSwap .7s cubic-bezier(.22,.9,.2,1);
 }
 @keyframes liveSwap{
-  0%{ opacity:0; transform:translateY(8px); }
-  100%{ opacity:1; transform:translateY(0); }
+  0%{ opacity:0; transform:translateY(10px) scale(.98); filter:blur(2px); }
+  60%{ opacity:1; filter:blur(0); }
+  100%{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
 }
 
 @media (max-width: 700px){

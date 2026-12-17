@@ -355,7 +355,7 @@
       { meta: 'Nature', icon: String.fromCodePoint(0x1F33A), name: 'Hibiscus', l1: 'A tropical bloom with bold color.', l2: 'Its flowers can be as wide as a hand.', img: photo('Hibiscus_rosa-sinensis_flower_2.JPG'), alt: 'Hibiscus flower' },
       { meta: 'Animal', icon: String.fromCodePoint(0x1FABC), name: 'Jellyfish', l1: 'A drifting glow in the ocean.', l2: 'Some jellyfish can glow in the dark.', img: photo('Jelly_cc11.jpg'), alt: 'Jellyfish' },
       { meta: 'Space', icon: String.fromCodePoint(0x1F320), name: 'Milky Way', l1: 'Our home galaxy full of stars.', l2: 'It holds hundreds of billions of stars.', img: photo('ESO-VLT-Laser-phot-33a-07.jpg'), alt: 'Milky Way' },
-      { meta: 'Space', icon: String.fromCodePoint(0x2600,0xFE0F), name: 'Sun', l1: 'The star that powers our days.', l2: 'Its light takes 8 minutes to reach Earth.', img: photo('The_Sun_in_white_light.jpg'), alt: 'Sun' },
+      { meta: 'Space', icon: String.fromCodePoint(0x2600,0xFE0F), name: 'Sun', l1: 'The star that powers our days.', l2: 'Its light takes 8 minutes to reach Earth.', img: photo('Sun_white.jpg'), alt: 'Sun' },
       { meta: 'Space', icon: String.fromCodePoint(0x1FA90), name: 'Mars', l1: 'The red planet with dusty skies.', l2: 'It has the tallest volcano in the solar system.', img: photo('OSIRIS_Mars_true_color.jpg'), alt: 'Mars' },
       { meta: 'Space', icon: String.fromCodePoint(0x1F7E0), name: 'Jupiter', l1: 'A giant world of swirling storms.', l2: 'Its Great Red Spot is a centuries-old storm.', img: photo('Jupiter_and_its_shrunken_Great_Red_Spot.jpg'), alt: 'Jupiter' },
       { meta: 'Space', icon: String.fromCodePoint(0x1F47D), name: 'Black Hole', l1: 'A place where gravity wins everything.', l2: 'Even light cannot escape its pull.', img: photo('Black_hole_-_Messier_87_crop_max_res.jpg'), alt: 'Black hole' },
@@ -436,7 +436,7 @@
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function scheduleNext() {
       if (reduce) return;
-      const ms = 180000 + Math.floor(Math.random() * 120001); // 3-5 min
+      const ms = 120000; // auto-change every 120s
       clearTimeout(timerId);
       timerId = setTimeout(() => {
         showRandom(true);
